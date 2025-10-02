@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\Style\Table;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ConversionController extends Controller
 {
@@ -16,26 +16,64 @@ class ConversionController extends Controller
 
     public function upload(Request $request)
     {
-        // Valider le fichier Excel
+        // Validation du fichier Excel
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
         ]);
 
         $file = $request->file('excel_file');
 
+
+        // Lire le fichier Excel
+        $spreadsheet = IOFactory::load($file->getPathname());
+        $sheet = $spreadsheet->getActiveSheet();
+        $data = [];
+
+        // Parcours des lignes du fichier Excel
+        foreach ($sheet->getRowIterator() as $row) {
+            $cellIterator = $row->getCellIterator();
+            $cellIterator->setIterateOnlyExistingCells(true);
+
+            $cells = [];
+            foreach ($cellIterator as $cell) {
+                $cells[] = $cell->getValue();
+            }
+
+            // Vérifie qu’on a au moins 2 colonnes
+            if (count($cells) >= 2) {
+                $key = trim(strtoupper($cells[0]));
+                $value = $cells[1];
+                $data[$key] = $value;
+            }
+        }
+        // dd($data);
+
+        // Conversion des dates Excel
+        if (!empty($data['DATE DEBUT'])) {
+            $data['DATE DEBUT'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE DEBUT'])->format('d/m/Y');
+        }
+        if (!empty($data['DATE FIN'])) {
+            $data['DATE FIN'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE FIN'])->format('d/m/Y');
+        }
+
         // Créer le document Word
         $phpWord = new PhpWord();
+        $this->pageGarde($phpWord, $data);
 
-        // --- PAGE DE GARDE ---
-        $this->addCoverPage($phpWord);
 
-        // --- CONTENU DU RAPPORT ---
-        $this->addReportContent($phpWord, $file);
+        // Générer nom de fichier dynamique
+        $client = strtoupper($data['CLIENT'] ?? 'Client');
+        $arr = strtoupper($data['ARRONDISSEMENT'] ?? 'Arrondissement');
+        $comm = strtoupper($data['COMMUNE'] ?? 'Commune');
+        $dep = strtoupper($data['DEPARTEMENT'] ?? 'Département');
 
-        // --- SAUVEGARDE ET TELECHARGEMENT ---
-        $fileName = 'Rapport_Campagne.docx';
+        // Supprimer caractères interdits dans un nom de fichier
+        $clean = fn($string) => preg_replace('/[\/\\\:\*\?"<>\|]/', '', $string);
+        $fileName = "RAPPORT {$clean($client)} {$clean($arr)} {$clean($comm)} {$clean($dep)}.docx";
         $filePath = storage_path("app/public/$fileName");
-        $writer = IOFactory::createWriter($phpWord, 'Word2007');
+
+        // Sauvegarde du fichier Word
+        $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
         $writer->save($filePath);
 
         return response()->download($filePath);
@@ -44,91 +82,107 @@ class ConversionController extends Controller
     /**
      * Page de garde
      */
-    private function addCoverPage($phpWord)
+    private function pageGarde($phpWord, $data)
     {
-        $section = $phpWord->addSection();
+        // Section pleine page
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
 
-        // Logo en haut à gauche
+        // Logo
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
             'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
-            'marginTop' => 0,
-            'marginLeft' => 0,
         ]);
 
-        $section->addTextBreak(5);
+        $section->addTextBreak(10);
 
         // Titre principal
+        $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE 
+ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
         $section->addText(
-            "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE LA COUVERTURE ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR LE TOGBA DE ABOMEY-CALAVI",
+            strtoupper($titre),
             ['bold' => true, 'size' => 16, 'name' => 'Arial'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );
 
         $section->addTextBreak(2);
 
-        // Sous-titre (opérateur)
+        // Arrondissement, Commune et Département
+        $arrondissement = $data['ARRONDISSEMENT'] ?? '';
+        $commune = $data['COMMUNE'] ?? '';
+        $departement = $data['DEPARTEMENT'] ?? '';
         $section->addText(
-            "MOOV AFRICA BENIN (MAB)",
-            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            strtoupper("$arrondissement - $commune ($departement)"),
+            ['bold' => true, 'size' => 16, 'name' => 'Arial'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );
 
-        $section->addTextBreak(5);
+        $section->addTextBreak(8);
 
-        // Date
+        // Client en bleu
+        $client = $data['CLIENT'] ?? '';
         $section->addText(
-            "JUILLET 2025",
-            ['size' => 12, 'name' => 'Arial'],
+            strtoupper($client),
+            ['bold' => true, 'size' => 18, 'name' => 'Arial', 'color' => '0000FF'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );
+
+        $section->addTextBreak(10);
+
+        $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
+
+        // Créer un objet DateTime en précisant le format
+        $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
+        if ($dateObj) {
+            setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
+            $moisAnnee = strftime('%B %Y', $dateObj->getTimestamp()); // "juillet 2025"
+        } else {
+            $moisAnnee = '';
+        }
+
+
+        $section->addText(
+            strtoupper($moisAnnee),
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+        );
+
+        // Footer fixe
+        $this->addFooter($section);
     }
+
 
     /**
-     * Contenu principal du rapport
+     * Pied de page
      */
-    private function addReportContent($phpWord, $excelFile)
+    private function addFooter($section)
     {
-        $section = $phpWord->addSection();
+        $footer = $section->addFooter();
 
-        // Exemple : titre de section
-        $section->addText(
-            "Détails des mesures et contrôles",
-            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        // Ligne 1 : adresse
+        $footer->addText(
+            "Ouèdo, Cité Béthel, Villa 24K – Abomey-Calavi / Tél. : (00229) 01 94 69 45 55",
+            ['size' => 9, 'name' => 'Arial', 'bold' => true],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
         );
 
-        $section->addTextBreak(1);
+        // Ligne 2 : site web + email
+        $footer->addText(
+            "https://delcomgroup-tech.com / E-mail : infos@delcomgroup-tech.com",
+            ['size' => 9, 'name' => 'Arial', 'bold' => true],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+        );
 
-        // Exemple de tableau simple
-        $table = $section->addTable([
-            'borderSize' => 6,
-            'borderColor' => '999999',
-            'cellMargin' => 50
-        ]);
-
-        // En-tête du tableau
-        $table->addRow();
-        $table->addCell(4000)->addText("Station");
-        $table->addCell(3000)->addText("Paramètre");
-        $table->addCell(3000)->addText("Valeur");
-
-        // Exemple de données (tu peux les récupérer depuis Excel)
-        $table->addRow();
-        $table->addCell(4000)->addText("Abomey-Calavi");
-        $table->addCell(3000)->addText("Couverture");
-        $table->addCell(3000)->addText("95%");
-
-        $table->addRow();
-        $table->addCell(4000)->addText("Abomey-Calavi");
-        $table->addCell(3000)->addText("Qualité de service");
-        $table->addCell(3000)->addText("Bonne");
-
-        // Ici tu peux ajouter d'autres fonctions pour générer plus de sections
-        // $this->addGraphs($phpWord);
-        // $this->addSummary($phpWord);
+        // Ligne 3 : agrément
+        $footer->addText(
+            "AGREMENT N°2022-254/ARCEP/PT/SE/DJPC/DAR/DCT/GU",
+            ['size' => 9, 'name' => 'Arial', 'bold' => true],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+        );
     }
-
- 
 }
