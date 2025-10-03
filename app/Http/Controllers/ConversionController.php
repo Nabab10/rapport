@@ -59,6 +59,9 @@ class ConversionController extends Controller
         // Créer le document Word
         $phpWord = new PhpWord();
         $this->pageGarde($phpWord, $data);
+        $this->pagePlan($phpWord);
+        $this->pageContexte($phpWord, $data);
+        $this->pageMateriel($phpWord);
 
 
         // Générer nom de fichier dynamique
@@ -78,7 +81,6 @@ class ConversionController extends Controller
 
         return response()->download($filePath);
     }
-
     /**
      * Page de garde
      */
@@ -155,6 +157,242 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
         // Footer fixe
         $this->addFooter($section);
     }
+    /**
+     * Page du plan (table des matières fixe)
+     */
+    private function pagePlan($phpWord)
+    {
+        // Nouvelle section
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Logo en haut à gauche
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+        ]);
+
+        $section->addTextBreak(2);
+
+        // Titre centré avec fond bleu
+        $table = $section->addTable();
+        $table->addRow();
+        $cell = $table->addCell(9000, ['bgColor' => '1F2C56']); // bleu foncé
+        $cell->addText(
+            "Table des matières",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial', 'color' => 'FFD700'], // jaune
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+        );
+
+        $section->addTextBreak(2);
+
+        // Contenu fixe du plan
+        $plan = [
+            "I.\tContexte",
+            "II.\tPrésentation de la campagne de mesures",
+            "III.\tDescription du matériel",
+            "IV.\tMéthodologie des mesures",
+            "V.\tPrésentation et analyse des résultats",
+            "VI.\tRecommandations",
+            "VII.\tConclusion",
+        ];
+
+        foreach ($plan as $item) {
+            $section->addText(
+                $item,
+                ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+                ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+            );
+            $section->addTextBreak(1);
+        }
+
+        // Pied de page fixe
+        $this->addFooter($section);
+    }
+
+    /**
+     * Page Contexte + Présentation de la campagne de mesures
+     */
+    private function pageContexte($phpWord, $data)
+    {
+        // Nouvelle section
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+        ]);
+
+        $section->addTextBreak(2);
+
+        // ===========================
+        // PARTIE I : CONTEXTE
+        // ===========================
+        $section->addText(
+            "I.   Contexte",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        $texte1 = "Le cabinet DELCOM GROUP réalise des mesures de qualité de service des réseaux mobiles. 
+Il s’agit des mesures de la couverture du réseau, de la qualité des services Voix, SMS et Data, selon le protocole de mesure de la décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 de l’Autorité de Régulation des Communications Electroniques et de la Poste du Bénin (ARCEP BENIN). 
+Cette décision décrit le protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du Bénin.";
+
+        $section->addText($texte1, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addTextBreak(1);
+
+        $texte2 = "Ces mesures permettent d’évaluer la qualité de service des réseaux mobiles des opérateurs et de garantir le respect des indicateurs de qualité de service des réseaux de communications électroniques mobiles ouverts au public en République du Bénin tels que prévus par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN.";
+        $section->addText($texte2, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addTextBreak(1);
+
+        // Paragraphe dynamique
+        $client = $data['CLIENT'] ?? 'Client';
+        $arrondissement = $data['ARRONDISSEMENT'] ?? 'Arrondissement';
+        $commune = $data['COMMUNE'] ?? 'Commune';
+        $departement = $data['DEPARTEMENT'] ?? 'Département';
+
+        $texte3 = "L’objectif de ce document est de présenter les résultats des mesures de qualité de service du réseau mobile de " . strtoupper($client) .
+            ", effectuées dans l’arrondissement de " . strtoupper($arrondissement) .
+            ", dans la commune de " . strtoupper($commune) .
+            ", dans le département de " . strtoupper($departement) .
+            ", en République du BENIN.";
+
+        $section->addText($texte3, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+
+        $section->addTextBreak(2);
+
+        // ===========================
+        // PARTIE II : PRÉSENTATION
+        // ===========================
+        $section->addText(
+            "II.   Présentation de la campagne de mesures",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // Tableau de présentation (en dur pour le moment)
+        $table = $section->addTable([
+            'borderSize' => 6,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+            'width' => 9000,
+        ]);
+
+        $table->addRow();
+        $table->addCell(3000)->addText("Objet de la campagne", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000)->addText("Évaluation de la couverture et de la qualité de service des réseaux mobiles", ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000)->addText("Opérateur concerné", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000)->addText("MOOV AFRICA BENIN (MAB)", ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000)->addText("Date(s) des mesures", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000)->addText("Jeudi 03 juillet 2025 (1 jour)", ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000)->addText("Tranches horaires de mesures", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000)->addText("Matinée : 07h00 à 12h00\nAprès-midi : 13h00 à 21h00", ['name' => 'Arial']);
+
+        // Footer
+        $this->addFooter($section);
+    }
+
+    private function pageMateriel($phpWord)
+    {
+        // Nouvelle section
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+        ]);
+
+        $section->addTextBreak(2);
+
+        // ===========================
+        // PARTIE III : DESCRIPTION DU MATÉRIEL
+        // ===========================
+        $section->addText(
+            "III.   Description du matériel",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // Style du tableau (plus espacé)
+        $tableStyle = [
+            'borderSize' => 6,
+            'borderColor' => '000000',
+            'cellMargin' => 150, // espace interne plus grand
+            'width' => 9500,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER
+        ];
+
+        $cellStyle = [
+            'valign' => 'center', // centre vertical
+        ];
+
+        $table = $section->addTable($tableStyle);
+
+        // Ligne d'en-tête
+        $table->addRow(900); // hauteur plus grande
+        $table->addCell(3000, $cellStyle)->addText("DÉSIGNATION", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(2000, $cellStyle)->addText("NOMBRE", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(4000, $cellStyle)->addText("IMAGE", ['bold' => true, 'name' => 'Arial']);
+
+        // Liste du matériel (désignation, nombre, image)
+        $materiels = [
+            ["Outil de mesure ACCUVER XCAL5", "2", "materiel/1.png"],
+            ["Outil d’analyse ACCUVER XCAP-M", "2", "materiel/2.png"],
+            ["Terminal ACCUVER XCAL-SMART (SAMSUNG A52 5G)", "8", "materiel/3.jpg"],
+            ["Terminal NEMO HANDY (XIAOMI 11T PRO 5G)", "24", "materiel/4.jpg"],
+            ["Outil d’analyse TEMS DISCOVERY", "2", "materiel/5.png"],
+            ["Terminal TEMS POCKET (XIAOMI 11T PRO 5G)", "24", "materiel/6.jpg"],
+            ["ORDINATEURS (THINKPAD LENOVO, 16 Go RAM, Core i7, 512 G SSD)", "6", "materiel/7.jpg"],
+            ["GPS professionnel externe (BU-353N5)", "3", "materiel/8.jpg"],
+        ];
+
+        // Remplissage dynamique
+        foreach ($materiels as $m) {
+            $table->addRow(1200); // hauteur de ligne augmentée
+            $table->addCell(3000, $cellStyle)->addText($m[0], ['name' => 'Arial']);
+            $table->addCell(2000, $cellStyle)->addText($m[1], ['name' => 'Arial']);
+            $table->addCell(4000, $cellStyle)->addImage(storage_path("app/public/" . $m[2]), [
+                'width' => 100,
+                'height' => 100,
+                'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+            ]);
+        }
+
+        // Footer
+        $this->addFooter($section);
+    }
+
 
 
     /**
