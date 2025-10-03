@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Style\Table;
+use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ConversionController extends Controller
@@ -62,6 +63,7 @@ class ConversionController extends Controller
         $this->pagePlan($phpWord);
         $this->pageContexte($phpWord, $data);
         $this->pageMateriel($phpWord);
+        $this->pageMethodologie($phpWord);
 
 
         // Générer nom de fichier dynamique
@@ -93,35 +95,41 @@ class ConversionController extends Controller
             'marginLeft' => 1200,
             'marginRight' => 1200,
         ]);
+        // Header pour numéro de page
+        $header = $section->addHeader();
+        $header->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT] // en haut à droite
+        );
 
         // Logo
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+            'alignment' => Jc::LEFT,
         ]);
 
-        $section->addTextBreak(10);
+        $section->addTextBreak(15);
 
-        // Titre principal
-        $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE 
-ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
-        $section->addText(
-            strtoupper($titre),
-            ['bold' => true, 'size' => 16, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
-        );
 
-        $section->addTextBreak(2);
-
-        // Arrondissement, Commune et Département
+        // Titre principal complet avec commune/département
         $arrondissement = $data['ARRONDISSEMENT'] ?? '';
         $commune = $data['COMMUNE'] ?? '';
         $departement = $data['DEPARTEMENT'] ?? '';
+
+        $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
+            "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
+            "$arrondissement - $commune ($departement)";
+
         $section->addText(
-            strtoupper("$arrondissement - $commune ($departement)"),
-            ['bold' => true, 'size' => 16, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            strtoupper($titre),
+            [
+                'bold' => true,
+                'size' => 18,
+                'name' => 'Calibri',
+            ],
+            ['alignment' => Jc::CENTER]
         );
 
         $section->addTextBreak(8);
@@ -130,12 +138,11 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
         $client = $data['CLIENT'] ?? '';
         $section->addText(
             strtoupper($client),
-            ['bold' => true, 'size' => 18, 'name' => 'Arial', 'color' => '0000FF'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'],
+            ['alignment' => Jc::CENTER]
         );
 
-        $section->addTextBreak(10);
-
+        $section->addTextBreak(15);
         $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
 
         // Créer un objet DateTime en précisant le format
@@ -147,11 +154,10 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
             $moisAnnee = '';
         }
 
-
         $section->addText(
             strtoupper($moisAnnee),
-            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['bold' => true, 'size' => 16, 'name' => 'Calibri'],
+            ['alignment' => Jc::CENTER]
         );
 
         // Footer fixe
@@ -170,28 +176,33 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
             'marginRight' => 1200,
         ]);
 
+        $header = $section->addHeader();
+        $header->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
+
+
         // Logo en haut à gauche
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+            'alignment' => Jc::LEFT,
         ]);
 
-        $section->addTextBreak(2);
-
+        $section->addTextBreak(5);
         // Titre centré avec fond bleu
         $table = $section->addTable();
         $table->addRow();
-        $cell = $table->addCell(9000, ['bgColor' => '1F2C56']); // bleu foncé
+        $cell = $table->addCell(9000, ['bgColor' => '1F2C56']);
         $cell->addText(
             "Table des matières",
-            ['bold' => true, 'size' => 14, 'name' => 'Arial', 'color' => 'FFD700'], // jaune
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['bold' => true, 'size' => 14, 'name' => 'Calibri', 'color' => 'FFD700'],
+            ['alignment' => Jc::CENTER]
         );
 
-        $section->addTextBreak(2);
-
-        // Contenu fixe du plan
+        $section->addTextBreak(7);
         $plan = [
             "I.\tContexte",
             "II.\tPrésentation de la campagne de mesures",
@@ -205,10 +216,10 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
         foreach ($plan as $item) {
             $section->addText(
                 $item,
-                ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-                ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+                ['bold' => true, 'size' => 14, 'name' => 'Calibri'],
+                ['alignment' => Jc::LEFT]
             );
-            $section->addTextBreak(1);
+            $section->addTextBreak(2);
         }
 
         // Pied de page fixe
@@ -235,28 +246,28 @@ ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR";
             'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
         ]);
 
-        $section->addTextBreak(2);
+        $section->addTextBreak(3);
 
         // ===========================
         // PARTIE I : CONTEXTE
         // ===========================
         $section->addText(
             "I.   Contexte",
-            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['bold' => true, 'size' => 14, 'name' => 'Calibri'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
         );
 
-        $section->addTextBreak(1);
+        $section->addTextBreak(3);
 
         $texte1 = "Le cabinet DELCOM GROUP réalise des mesures de qualité de service des réseaux mobiles. 
 Il s’agit des mesures de la couverture du réseau, de la qualité des services Voix, SMS et Data, selon le protocole de mesure de la décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 de l’Autorité de Régulation des Communications Electroniques et de la Poste du Bénin (ARCEP BENIN). 
 Cette décision décrit le protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du Bénin.";
 
-        $section->addText($texte1, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addText($texte1, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
         $section->addTextBreak(1);
 
         $texte2 = "Ces mesures permettent d’évaluer la qualité de service des réseaux mobiles des opérateurs et de garantir le respect des indicateurs de qualité de service des réseaux de communications électroniques mobiles ouverts au public en République du Bénin tels que prévus par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN.";
-        $section->addText($texte2, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
         $section->addTextBreak(1);
 
         // Paragraphe dynamique
@@ -271,7 +282,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             ", dans le département de " . strtoupper($departement) .
             ", en République du BENIN.";
 
-        $section->addText($texte3, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addText($texte3, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
 
         $section->addTextBreak(2);
 
@@ -281,12 +292,11 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $section->addText(
             "II.   Présentation de la campagne de mesures",
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+            ['alignment' => Jc::LEFT]
         );
 
-        $section->addTextBreak(1);
+        $section->addTextBreak(2);
 
-        // Tableau de présentation (en dur pour le moment)
         $table = $section->addTable([
             'borderSize' => 6,
             'borderColor' => '000000',
@@ -294,21 +304,30 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'width' => 9000,
         ]);
 
+        // Ligne 1
         $table->addRow();
         $table->addCell(3000)->addText("Objet de la campagne", ['bold' => true, 'name' => 'Arial']);
         $table->addCell(6000)->addText("Évaluation de la couverture et de la qualité de service des réseaux mobiles", ['name' => 'Arial']);
 
+        // Ligne 2
         $table->addRow();
         $table->addCell(3000)->addText("Opérateur concerné", ['bold' => true, 'name' => 'Arial']);
         $table->addCell(6000)->addText("MOOV AFRICA BENIN (MAB)", ['name' => 'Arial']);
 
+        // Ligne 3
         $table->addRow();
         $table->addCell(3000)->addText("Date(s) des mesures", ['bold' => true, 'name' => 'Arial']);
         $table->addCell(6000)->addText("Jeudi 03 juillet 2025 (1 jour)", ['name' => 'Arial']);
 
+        // Ligne 4 avec plusieurs lignes
         $table->addRow();
         $table->addCell(3000)->addText("Tranches horaires de mesures", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000)->addText("Matinée : 07h00 à 12h00\nAprès-midi : 13h00 à 21h00", ['name' => 'Arial']);
+        $cell = $table->addCell(6000);
+
+        // Méthode pour conserver les sauts de ligne
+        $cell->addText("Matinée : 07h00 à 12h00", ['name' => 'Arial']);
+        $cell->addText("Après-midi : 13h00 à 21h00", ['name' => 'Arial']);
+
 
         // Footer
         $this->addFooter($section);
@@ -388,10 +407,97 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
                 'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
             ]);
         }
+        // Footer
+        $this->addFooter($section);
+    }
+
+    /**
+     * Page Méthodologie des mesures
+     */
+    private function pageMethodologie($phpWord)
+    {
+        // Nouvelle section
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+        ]);
+
+        $section->addTextBreak(2);
+
+        // ===========================
+        // PARTIE IV : MÉTHODOLOGIE DES MESURES
+        // ===========================
+        $section->addText(
+            "IV.   Méthodologie des mesures",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // Sous-titre 4.1
+        $section->addText(
+            "4.1 Protocole de mesures",
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // Texte descriptif
+        $texte = "Les mesures ont été réalisées en véhicule (IN CAR) conformément aux décisions suivantes de l’ARCEP BENIN :\n\n" .
+            "La décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 fixant les indicateurs de qualité de service des réseaux de communications électroniques mobiles ouverts au public en République du Bénin ;\n\n" .
+            "La décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 portant approbation du protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du BENIN.";
+
+        $section->addText($texte, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addTextBreak(1);
+
+        // Tableau des services
+        $services = [
+            ["Tests / Services", "Couverture", "Dynamique Voix", "SMS", "Statique Data", "HTTP", "FTP"],
+            ["Réseau 2G", "", "", "", "", "", ""],
+            ["Réseau 3G", "", "", "", "", "", ""],
+            ["Réseau 4G", "", "", "", "", "", ""],
+        ];
+
+        $tableStyle = [
+            'borderSize' => 6,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+            'width' => 9500,
+            'alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER
+        ];
+
+        $cellStyle = ['valign' => 'center'];
+
+        $table = $section->addTable($tableStyle);
+
+        foreach ($services as $row) {
+            $table->addRow(900);
+            foreach ($row as $cellText) {
+                $table->addCell(1400, $cellStyle)->addText($cellText, ['bold' => true, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+            }
+        }
+
+        $section->addTextBreak(1);
+
+        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
+
+        $section->addText($texte2, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
 
         // Footer
         $this->addFooter($section);
     }
+
 
 
 
