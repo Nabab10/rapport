@@ -7,6 +7,7 @@ use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Style\Table;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpWord\SimpleType\JcTable;
 
 class ConversionController extends Controller
 {
@@ -17,14 +18,20 @@ class ConversionController extends Controller
 
     public function upload(Request $request)
     {
-        // Validation du fichier Excel
+        $imagePaths = [];
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $file) {
+                $path = $file->store('images', 'public');
+                $imagePaths[] = storage_path('app/public/' . $path); // chemin complet pour PhpWord
+            }
+        }
+
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
         ]);
 
         $file = $request->file('excel_file');
-
-
         // Lire le fichier Excel
         $spreadsheet = IOFactory::load($file->getPathname());
         $sheet = $spreadsheet->getActiveSheet();
@@ -64,6 +71,7 @@ class ConversionController extends Controller
         $this->pageContexte($phpWord, $data);
         $this->pageMateriel($phpWord);
         $this->pageMethodologie($phpWord);
+        $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
 
 
         // Générer nom de fichier dynamique
@@ -243,7 +251,7 @@ class ConversionController extends Controller
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+            'alignment' => Jc::LEFT,
         ]);
 
         $section->addTextBreak(3);
@@ -254,7 +262,7 @@ class ConversionController extends Controller
         $section->addText(
             "I.   Contexte",
             ['bold' => true, 'size' => 14, 'name' => 'Calibri'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+            ['alignment' => Jc::LEFT]
         );
 
         $section->addTextBreak(3);
@@ -347,10 +355,10 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+            'alignment' => Jc::LEFT,
         ]);
 
-        $section->addTextBreak(2);
+        $section->addTextBreak(4);
 
         // ===========================
         // PARTIE III : DESCRIPTION DU MATÉRIEL
@@ -358,7 +366,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $section->addText(
             "III.   Description du matériel",
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+            ['alignment' => Jc::LEFT]
         );
 
         $section->addTextBreak(1);
@@ -369,7 +377,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'borderColor' => '000000',
             'cellMargin' => 150, // espace interne plus grand
             'width' => 9500,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER
+            'alignment' => JcTable::CENTER
         ];
 
         $cellStyle = [
@@ -398,13 +406,13 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
 
         // Remplissage dynamique
         foreach ($materiels as $m) {
-            $table->addRow(1200); // hauteur de ligne augmentée
+            $table->addRow(1200);
             $table->addCell(3000, $cellStyle)->addText($m[0], ['name' => 'Arial']);
             $table->addCell(2000, $cellStyle)->addText($m[1], ['name' => 'Arial']);
             $table->addCell(4000, $cellStyle)->addImage(storage_path("app/public/" . $m[2]), [
                 'width' => 100,
                 'height' => 100,
-                'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+                'alignment' => Jc::CENTER,
             ]);
         }
         // Footer
@@ -428,7 +436,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT,
+            'alignment' => Jc::LEFT,
         ]);
 
         $section->addTextBreak(2);
@@ -436,31 +444,49 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         // ===========================
         // PARTIE IV : MÉTHODOLOGIE DES MESURES
         // ===========================
-        $section->addText(
-            "IV.   Méthodologie des mesures",
-            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
-        );
-
-        $section->addTextBreak(1);
-
-        // Sous-titre 4.1
+        // Titre de la section
         $section->addText(
             "4.1 Protocole de mesures",
             ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::LEFT]
+            ['alignment' => Jc::LEFT]
         );
 
         $section->addTextBreak(1);
 
-        // Texte descriptif
-        $texte = "Les mesures ont été réalisées en véhicule (IN CAR) conformément aux décisions suivantes de l’ARCEP BENIN :\n\n" .
-            "La décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 fixant les indicateurs de qualité de service des réseaux de communications électroniques mobiles ouverts au public en République du Bénin ;\n\n" .
-            "La décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 portant approbation du protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du BENIN.";
+        // Texte introductif
+        $section->addText(
+            "Les mesures ont été réalisées en véhicule (IN CAR) conformément aux décisions suivantes de l’ARCEP BENIN :",
+            ['size' => 13, 'name' => 'Arial'],
+            ['alignment' => Jc::BOTH]
+        );
 
-        $section->addText($texte, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
         $section->addTextBreak(1);
 
+        $decisions = [
+            "La décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 fixant les indicateurs de qualité de service des réseaux de communications électroniques mobiles ouverts au public en République du Bénin ;",
+            "La décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 portant approbation du protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du BENIN."
+        ];
+
+
+        $section->addListItem(
+            $decisions[0],
+            0,
+            ['size' => 13, 'name' => 'Calibri'],
+            ['spaceAfter' => 400]
+        );
+
+        // Petite ligne vide avant le deuxième
+        $section->addTextBreak(1);
+
+        // Deuxième item
+        $section->addListItem(
+            $decisions[1],
+            0,
+            ['size' => 13, 'name' => 'Calibri'],
+            ['spaceAfter' => 200]
+        );
+
+        $section->addTextBreak(3);
         // Tableau des services
         $services = [
             ["Tests / Services", "Couverture", "Dynamique Voix", "SMS", "Statique Data", "HTTP", "FTP"],
@@ -474,7 +500,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'borderColor' => '000000',
             'cellMargin' => 80,
             'width' => 9500,
-            'alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER
+            'alignment' => JcTable::CENTER
         ];
 
         $cellStyle = ['valign' => 'center'];
@@ -484,22 +510,109 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         foreach ($services as $row) {
             $table->addRow(900);
             foreach ($row as $cellText) {
-                $table->addCell(1400, $cellStyle)->addText($cellText, ['bold' => true, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+                $table->addCell(1400, $cellStyle)->addText($cellText, ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
             }
         }
 
         $section->addTextBreak(1);
-
         $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
-
-        $section->addText($texte2, ['size' => 11, 'name' => 'Arial'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::BOTH]);
+        $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
 
         // Footer
         $this->addFooter($section);
     }
+    private function pageDescriptionMilieu($phpWord, $data, $imagePaths = [])
+    {
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
 
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
 
+        $section->addTextBreak(2);
 
+        // Titre de section
+        $section->addText(
+            "4.2. Description du milieu objet des mesures",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+        // ==============================
+        // Tableau principal
+        // ==============================
+        $table = $section->addTable([
+            'borderSize' => 6,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+            'width' => 9000,
+        ]);
+
+        // --- Description géographique (fusion sur 4 lignes) ---
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'restart'])->addText("Description géographique", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText("Arrondissement", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText($data['ARRONDISSEMENT'] ?? 'TOGBA', ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'continue']); // continue merge
+        $table->addCell(3000)->addText("Commune", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText($data['COMMUNE'] ?? 'ABOMEY-CALAVI', ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'continue']);
+        $table->addCell(3000)->addText("Département", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText($data['DEPARTEMENT'] ?? 'ATLANTIQUE', ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'continue']);
+        $table->addCell(3000)->addText("Type de zone (ARCEP)", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText($data['TYPE_DE_ZONE'] ?? 'ZONE 1', ['name' => 'Arial']);
+
+        // --- Cartographie de la zone ---
+        $table->addRow();
+        $table->addCell(3000)->addText("Cartographie de la zone", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000, ['gridSpan' => 2])->addText("(Image à insérer)", ['name' => 'Arial']);
+
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'restart'])->addText("Coordonnées géographiques des points statiques", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText("Noms", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText("Latitude (°), Longitude (°)", ['bold' => true, 'name' => 'Arial']);
+
+        $points = [
+            ["Ecole Primaire Publique de Drabo", "6.505, 2.30734"],
+            ["CSP Sainte Johana", "6.49131, 2.31869"],
+            ["Complexe scolaire Notre Dame de Fatima", "6.49221, 2.29506"],
+            ["Complexe Scolaire Jean Piaget 3", "6.47743, 2.29529"],
+            ["Cocon du savoir", "6.46349, 2.29954"],
+            ["Marché de Tokan", "6.45843, 2.31744"],
+            ["Stade Omnisport de Houeto", "6.44606, 2.31134"],
+            ["Pharmacie de Centrale de Maria Gleta2 - PHARMACIE CAMP GUEZO 2", "6.43047, 2.2999"],
+            ["Complexe scolaire et parascolaire le potier divin", "6.42013, 2.29308"],
+        ];
+
+        foreach ($points as $index => $p) {
+            $table->addRow();
+            // première cellule fusionnée
+            $table->addCell(3000, ['vMerge' => 'continue']);
+            $table->addCell(3000)->addText($p[0], ['name' => 'Arial']);
+            $table->addCell(3000)->addText($p[1], ['name' => 'Arial']);
+        }
+        // --- Cartographie de la zone avec les points statiques ---
+        $table->addRow();
+        $table->addCell(3000)->addText("Cartographie de la zone avec les points statiques retenus", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(6000, ['gridSpan' => 2])->addText("(Image à insérer)", ['name' => 'Arial']);
+
+        $this->addFooter($section);
+    }
 
     /**
      * Pied de page
@@ -512,21 +625,21 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $footer->addText(
             "Ouèdo, Cité Béthel, Villa 24K – Abomey-Calavi / Tél. : (00229) 01 94 69 45 55",
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['alignment' => Jc::CENTER]
         );
 
         // Ligne 2 : site web + email
         $footer->addText(
             "https://delcomgroup-tech.com / E-mail : infos@delcomgroup-tech.com",
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['alignment' => Jc::CENTER]
         );
 
         // Ligne 3 : agrément
         $footer->addText(
             "AGREMENT N°2022-254/ARCEP/PT/SE/DJPC/DAR/DCT/GU",
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
-            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]
+            ['alignment' => Jc::CENTER]
         );
     }
 }
