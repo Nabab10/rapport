@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpWord\Style\Table;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -18,79 +19,104 @@ class ConversionController extends Controller
 
     public function upload(Request $request)
     {
-        $imagePaths = [];
-
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $file) {
-                $path = $file->store('images', 'public');
-                $imagePaths[] = storage_path('app/public/' . $path); // chemin complet pour PhpWord
-            }
-        }
-
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
+            'cartographie_zone' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'cartographie_points' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ], [
+            'excel_file.required' => 'Le fichier Excel est requis.',
+            'excel_file.file' => 'Le fichier Excel doit être un fichier valide.',
+            'excel_file.mimes' => 'Le fichier Excel doit être au format .xls ou .xlsx.',
+
+            'cartographie_zone.image' => 'La cartographie de la zone doit être une image.',
+            'cartographie_zone.mimes' => 'La cartographie de la zone doit être au format JPG, JPEG ou PNG.',
+            'cartographie_zone.max' => "L'image de la cartographie de la zone ne doit pas dépasser 2 Mo.",
+
+            'cartographie_points.image' => 'La cartographie avec points statiques doit être une image.',
+            'cartographie_points.mimes' => 'La cartographie avec points statiques doit être au format JPG, JPEG ou PNG.',
+            'cartographie_points.max' => 'La cartographie avec points statiques ne doit pas dépasser 2 Mo.',
         ]);
 
-        $file = $request->file('excel_file');
-        // Lire le fichier Excel
-        $spreadsheet = IOFactory::load($file->getPathname());
-        $sheet = $spreadsheet->getActiveSheet();
-        $data = [];
-
-        // Parcours des lignes du fichier Excel
-        foreach ($sheet->getRowIterator() as $row) {
-            $cellIterator = $row->getCellIterator();
-            $cellIterator->setIterateOnlyExistingCells(true);
-
-            $cells = [];
-            foreach ($cellIterator as $cell) {
-                $cells[] = $cell->getValue();
+        $imagePaths = [];
+        DB::beginTransaction();
+        try {
+            // Stockage des images
+            if ($request->hasFile('cartographie_zone')) {
+                $path = $request->file('cartographie_zone')->store('images', 'public');
+                $imagePaths['cartographie_zone'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('cartographie_points')) {
+                $path = $request->file('cartographie_points')->store('images', 'public');
+                $imagePaths['cartographie_points'] = storage_path('app/public/' . $path);
             }
 
-            // Vérifie qu’on a au moins 2 colonnes
-            if (count($cells) >= 2) {
-                $key = trim(strtoupper($cells[0]));
-                $value = $cells[1];
-                $data[$key] = $value;
+            // Lecture du fichier Excel
+            $file = $request->file('excel_file');
+            $spreadsheet = IOFactory::load($file->getPathname());
+            $sheet = $spreadsheet->getActiveSheet();
+            $data = [];
+            foreach ($sheet->getRowIterator() as $row) {
+                $cellIterator = $row->getCellIterator();
+                $cellIterator->setIterateOnlyExistingCells(true);
+                $cells = [];
+                foreach ($cellIterator as $cell) $cells[] = $cell->getValue();
+                if (count($cells) >= 2) {
+                    $key = trim(strtoupper($cells[0]));
+                    $value = $cells[1];
+                    $data[$key] = $value;
+                }
             }
+
+            // Conversion des dates Excel
+            if (!empty($data['DATE DEBUT'])) {
+                $data['DATE DEBUT'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE DEBUT'])->format('d/m/Y');
+            }
+            if (!empty($data['DATE FIN'])) {
+                $data['DATE FIN'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE FIN'])->format('d/m/Y');
+            }
+
+            // Création du document Word
+            $phpWord = new PhpWord();
+            $this->pageGarde($phpWord, $data);
+            $this->pagePlan($phpWord);
+            $this->pageContexte($phpWord, $data);
+            $this->pageMateriel($phpWord);
+            $this->pageMethodologie($phpWord);
+            $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
+
+            // Génération du nom du fichier
+            $client = strtoupper($data['CLIENT'] ?? 'Client');
+            $arr = strtoupper($data['ARRONDISSEMENT'] ?? 'Arrondissement');
+            $comm = strtoupper($data['COMMUNE'] ?? 'Commune');
+            $dep = strtoupper($data['DEPARTEMENT'] ?? 'Département');
+            $clean = fn($string) => preg_replace('/[\/\\\:\*\?"<>\|]/', '', $string);
+            $fileName = "RAPPORT {$clean($client)} {$clean($arr)} {$clean($comm)} {$clean($dep)}.docx";
+            $filePath = storage_path("app/public/$fileName");
+
+            // Sauvegarde Word
+            $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+            $writer->save($filePath);
+
+            DB::commit(); // Valide la transaction
+
+            return response()->download($filePath);
+        } catch (\Exception $e) {
+            DB::rollBack(); // Annule la transaction
+
+            // Supprimer les images enregistrées si erreur
+            foreach ($imagePaths as $img) {
+                if (file_exists($img)) unlink($img);
+            }
+
+            // Retourner l'erreur pour debug
+            return response()->json([
+                'message' => 'Une erreur est survenue lors de la génération du rapport.',
+                'error' => $e->getMessage()
+            ], 500);
         }
-        // dd($data);
-
-        // Conversion des dates Excel
-        if (!empty($data['DATE DEBUT'])) {
-            $data['DATE DEBUT'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE DEBUT'])->format('d/m/Y');
-        }
-        if (!empty($data['DATE FIN'])) {
-            $data['DATE FIN'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE FIN'])->format('d/m/Y');
-        }
-
-        // Créer le document Word
-        $phpWord = new PhpWord();
-        $this->pageGarde($phpWord, $data);
-        $this->pagePlan($phpWord);
-        $this->pageContexte($phpWord, $data);
-        $this->pageMateriel($phpWord);
-        $this->pageMethodologie($phpWord);
-        $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
-
-
-        // Générer nom de fichier dynamique
-        $client = strtoupper($data['CLIENT'] ?? 'Client');
-        $arr = strtoupper($data['ARRONDISSEMENT'] ?? 'Arrondissement');
-        $comm = strtoupper($data['COMMUNE'] ?? 'Commune');
-        $dep = strtoupper($data['DEPARTEMENT'] ?? 'Département');
-
-        // Supprimer caractères interdits dans un nom de fichier
-        $clean = fn($string) => preg_replace('/[\/\\\:\*\?"<>\|]/', '', $string);
-        $fileName = "RAPPORT {$clean($client)} {$clean($arr)} {$clean($comm)} {$clean($dep)}.docx";
-        $filePath = storage_path("app/public/$fileName");
-
-        // Sauvegarde du fichier Word
-        $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
-        $writer->save($filePath);
-
-        return response()->download($filePath);
     }
+
+
     /**
      * Page de garde
      */
@@ -580,7 +606,16 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         // --- Cartographie de la zone ---
         $table->addRow();
         $table->addCell(3000)->addText("Cartographie de la zone", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000, ['gridSpan' => 2])->addText("(Image à insérer)", ['name' => 'Arial']);
+        $cell = $table->addCell(6000, ['gridSpan' => 2]);
+        if (!empty($imagePaths['cartographie_zone']) && file_exists($imagePaths['cartographie_zone'])) {
+            $cell->addImage($imagePaths['cartographie_zone'], [
+                'width' => 400,
+                'height' => 300,
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $cell->addText("(Image manquante)", ['name' => 'Arial']);
+        }
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'restart'])->addText("Coordonnées géographiques des points statiques", ['bold' => true, 'name' => 'Arial']);
@@ -606,10 +641,18 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             $table->addCell(3000)->addText($p[0], ['name' => 'Arial']);
             $table->addCell(3000)->addText($p[1], ['name' => 'Arial']);
         }
-        // --- Cartographie de la zone avec les points statiques ---
         $table->addRow();
         $table->addCell(3000)->addText("Cartographie de la zone avec les points statiques retenus", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000, ['gridSpan' => 2])->addText("(Image à insérer)", ['name' => 'Arial']);
+        $cell = $table->addCell(6000, ['gridSpan' => 2]);
+        if (!empty($imagePaths['cartographie_points']) && file_exists($imagePaths['cartographie_points'])) {
+            $cell->addImage($imagePaths['cartographie_points'], [
+                'width' => 400,
+                'height' => 300,
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $cell->addText("(Image manquante)", ['name' => 'Arial']);
+        }
 
         $this->addFooter($section);
     }
