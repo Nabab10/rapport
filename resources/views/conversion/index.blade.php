@@ -145,24 +145,22 @@
                 processData: false,
                 contentType: false,
                 success: function (response) {
-                    window.location.href = response;
+                    const a = document.createElement("a");
+                    a.href = response.download_url;
+                    a.setAttribute("download", response.file_name); 
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
                 },
                 error: function (xhr) {
-                    let message = "Une erreur est survenue, réessayez.";
+                    console.log(xhr);
 
-         
+                    let message = "Une erreur est survenue.";
                     if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
-                        message = "";
-                        const errors = xhr.responseJSON.errors;
-                        for (const key in errors) {
-                            if (errors.hasOwnProperty(key)) {
-                                message += errors[key].join(", ") + " ";
-                            }
-                        }
+                        message = Object.values(xhr.responseJSON.errors).flat().join(" ");
                     }
-                    // Afficher le message avec Toastify
                     Toastify({
-                        text: message.trim(),
+                        text: message,
                         duration: 5000,
                         gravity: "top",
                         position: "right",
@@ -174,7 +172,7 @@
                     $("#btnText").text("Convertir");
                     $("#btnSpinner").addClass("hidden");
                 }
-            });
+            })
 
         });
     });

@@ -93,22 +93,26 @@ class ConversionController extends Controller
             $fileName = "RAPPORT {$clean($client)} {$clean($arr)} {$clean($comm)} {$clean($dep)}.docx";
             $filePath = storage_path("app/public/$fileName");
 
-            // Sauvegarde Word
+
             $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
             $writer->save($filePath);
 
-            DB::commit(); // Valide la transaction
+            DB::commit();
 
-            return response()->download($filePath);
+            $downloadUrl = asset("storage/" . rawurlencode($fileName));
+
+            return response()->json([
+                'download_url' => $downloadUrl,
+                'file_name' => $fileName
+            ]);
         } catch (\Exception $e) {
-            DB::rollBack(); // Annule la transaction
+            DB::rollBack();
 
-            // Supprimer les images enregistrées si erreur
+
             foreach ($imagePaths as $img) {
                 if (file_exists($img)) unlink($img);
             }
 
-            // Retourner l'erreur pour debug
             return response()->json([
                 'message' => 'Une erreur est survenue lors de la génération du rapport.',
                 'error' => $e->getMessage()
