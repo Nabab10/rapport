@@ -61,12 +61,43 @@ class ConversionController extends Controller
                 $cells = [];
                 foreach ($cellIterator as $cell) $cells[] = $cell->getValue();
                 if (count($cells) >= 2) {
-                    $key = trim(strtoupper($cells[0]));
+                    $key = trim(strtoupper((string) $cells[0]));
                     $value = $cells[1];
-                    $data[$key] = $value;
+                    if ($key !== '') {
+                        $data[$key] = $value;
+                    }
                 }
             }
 
+            // Extraction des points statiques: colonne A = libellé, B = Noms, C = Latitude/Longitude
+            $pointsStatiques = [];
+            $highestRow = $sheet->getHighestRow();
+            for ($r = 1; $r <= $highestRow; $r++) {
+                $colA = trim((string) $sheet->getCell('A' . $r)->getValue());
+                $normalizedA = strtoupper($colA);
+                if ($normalizedA === strtoupper('Coordonnées géographiques des points statiques')) {
+                    $r++;
+                    while ($r <= $highestRow) {
+                        $name = trim((string) $sheet->getCell('B' . $r)->getValue());
+                        $coords = trim((string) $sheet->getCell('D' . $r)->getValue());
+                        $stopA = trim((string) $sheet->getCell('A' . $r)->getValue());
+                        // Arrêt si la colonne B (nom) est vide et qu'on rencontre une nouvelle section en A
+                        if ($name === '' && $coords === '' && $stopA !== '') {
+                            break;
+                        }
+                        if ($name === '' && $coords === '') {
+                            // ligne vide => fin de la liste
+                            break;
+                        }
+                        $pointsStatiques[] = [$name, $coords];
+                        $r++;
+                    }
+                    break;
+                }
+            }
+            if (!empty($pointsStatiques)) {
+                $data['POINTS_STATIQUES'] = $pointsStatiques;
+            }
             // Conversion des dates Excel
             if (!empty($data['DATE DEBUT'])) {
                 $data['DATE DEBUT'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE DEBUT'])->format('d/m/Y');
@@ -83,6 +114,7 @@ class ConversionController extends Controller
             $this->pageMateriel($phpWord);
             $this->pageMethodologie($phpWord);
             $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
+            $this->pageIndicateursPerformance($phpWord);
 
             // Génération du nom du fichier
             $client = strtoupper($data['CLIENT'] ?? 'Client');
@@ -124,83 +156,73 @@ class ConversionController extends Controller
     /**
      * Page de garde
      */
-    private function pageGarde($phpWord, $data)
-    {
-        // Section pleine page
-        $section = $phpWord->addSection([
-            'marginTop' => 1000,
-            'marginBottom' => 1000,
-            'marginLeft' => 1200,
-            'marginRight' => 1200,
-        ]);
-        // Header pour numéro de page
-        $header = $section->addHeader();
-        $header->addPreserveText(
-            '{PAGE}',
-            ['size' => 12, 'name' => 'Calibri'],
-            ['alignment' => Jc::RIGHT] // en haut à droite
-        );
+      private function pageGarde($phpWord, $data)
+{
+    // Section pour la page de garde uniquement
+    $section = $phpWord->addSection([
+        'marginTop' => 0,
+        'marginBottom' => 0,
+        'marginLeft' => 0,
+        'marginRight' => 0,
+        'differentFirstPageHeaderFooter' => true,
+    ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
-        ]);
+    // IMAGE DE FOND
+    $section->addImage(
+        storage_path('app/public/garde.png'),
+        [
+            'width' => 595,
+            'height' => 842,
+            'positioning' => 'absolute',
+            'posHorizontal' => \PhpOffice\PhpWord\Style\Image::POSITION_HORIZONTAL_LEFT,
+            'posVertical'   => \PhpOffice\PhpWord\Style\Image::POSITION_VERTICAL_TOP,
+            'wrappingStyle' => 'behind',
+            'keepAspectRatio' => true,
+        ]
+    );
 
-        $section->addTextBreak(15);
+    // Texte centré sur la page
+    $section->addTextBreak(20);
+    $arrondissement = $data['ARRONDISSEMENT'] ?? '';
+    $commune = $data['COMMUNE'] ?? '';
+    $departement = $data['DEPARTEMENT'] ?? '';
+    $client = $data['CLIENT'] ?? '';
+    $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
+
+    $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
+        "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
+        "$arrondissement - $commune ($departement)";
+
+    $section->addText(strtoupper($titre), ['bold' => true, 'size' => 18, 'name' => 'Calibri'], ['alignment' => Jc::CENTER]);
+    $section->addTextBreak(8);
+    $section->addText(strtoupper($client), ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'], ['alignment' => Jc::CENTER]);
+    $section->addTextBreak(15);
+
+    $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
+    setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
+    $moisAnnee = $dateObj ? strftime('%B %Y', $dateObj->getTimestamp()) : '';
+    $section->addText(strtoupper($moisAnnee), ['bold' => true, 'size' => 16, 'name' => 'Calibri'], ['alignment' => Jc::CENTER]);
+
+    // Footer uniquement sur la page de garde
+    $this->addFooter($section);
+
+    // --- Section suivante pour le reste du document ---
+    $sectionSuivante = $phpWord->addSection([
+        'marginTop' => 1000,
+        'marginBottom' => 1000,
+        'marginLeft' => 1200,
+        'marginRight' => 1200,
+    ]);
+
+    // Header avec numéro de page uniquement pour les pages suivantes
+    $header = $sectionSuivante->addHeader();
+    $header->addPreserveText('{PAGE}', ['size' => 12, 'name' => 'Calibri'], ['alignment' => Jc::RIGHT]);
+}
 
 
-        // Titre principal complet avec commune/département
-        $arrondissement = $data['ARRONDISSEMENT'] ?? '';
-        $commune = $data['COMMUNE'] ?? '';
-        $departement = $data['DEPARTEMENT'] ?? '';
 
-        $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
-            "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
-            "$arrondissement - $commune ($departement)";
 
-        $section->addText(
-            strtoupper($titre),
-            [
-                'bold' => true,
-                'size' => 18,
-                'name' => 'Calibri',
-            ],
-            ['alignment' => Jc::CENTER]
-        );
 
-        $section->addTextBreak(8);
-
-        // Client en bleu
-        $client = $data['CLIENT'] ?? '';
-        $section->addText(
-            strtoupper($client),
-            ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'],
-            ['alignment' => Jc::CENTER]
-        );
-
-        $section->addTextBreak(15);
-        $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
-
-        // Créer un objet DateTime en précisant le format
-        $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
-        if ($dateObj) {
-            setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
-            $moisAnnee = strftime('%B %Y', $dateObj->getTimestamp()); // "juillet 2025"
-        } else {
-            $moisAnnee = '';
-        }
-
-        $section->addText(
-            strtoupper($moisAnnee),
-            ['bold' => true, 'size' => 16, 'name' => 'Calibri'],
-            ['alignment' => Jc::CENTER]
-        );
-
-        // Footer fixe
-        $this->addFooter($section);
-    }
     /**
      * Page du plan (table des matières fixe)
      */
@@ -405,13 +427,13 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $tableStyle = [
             'borderSize' => 6,
             'borderColor' => '000000',
-            'cellMargin' => 150, // espace interne plus grand
+            'cellMargin' => 150,
             'width' => 9500,
             'alignment' => JcTable::CENTER
         ];
 
         $cellStyle = [
-            'valign' => 'center', // centre vertical
+            'valign' => 'center',
         ];
 
         $table = $section->addTable($tableStyle);
@@ -437,8 +459,8 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         // Remplissage dynamique
         foreach ($materiels as $m) {
             $table->addRow(1200);
-            $table->addCell(3000, $cellStyle)->addText($m[0], ['name' => 'Arial']);
-            $table->addCell(2000, $cellStyle)->addText($m[1], ['name' => 'Arial']);
+            $table->addCell(3000, $cellStyle)->addText($m[0], ['name' => 'Calibri', 'bold' => true]);
+            $table->addCell(2000, $cellStyle)->addText($m[1], ['name' => 'Calibri', 'bold' => true]);
             $table->addCell(4000, $cellStyle)->addImage(storage_path("app/public/" . $m[2]), [
                 'width' => 100,
                 'height' => 100,
@@ -543,7 +565,6 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
                 $table->addCell(1400, $cellStyle)->addText($cellText, ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
             }
         }
-
         $section->addTextBreak(1);
         $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
         $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
@@ -588,28 +609,28 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
 
         // --- Description géographique (fusion sur 4 lignes) ---
         $table->addRow();
-        $table->addCell(3000, ['vMerge' => 'restart'])->addText("Description géographique", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(3000)->addText("Arrondissement", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(3000)->addText($data['ARRONDISSEMENT'] ?? 'TOGBA', ['name' => 'Arial']);
-
-        $table->addRow();
-        $table->addCell(3000, ['vMerge' => 'continue']); // continue merge
-        $table->addCell(3000)->addText("Commune", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(3000)->addText($data['COMMUNE'] ?? 'ABOMEY-CALAVI', ['name' => 'Arial']);
+        $table->addCell(3000, ['vMerge' => 'restart'])->addText("Description géographique", ['bold' => true, 'name' => 'Calibri']);
+        $table->addCell(3000)->addText("Arrondissement", ['bold' => true, 'name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['ARRONDISSEMENT'], ['name' => 'Calibri']);
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
-        $table->addCell(3000)->addText("Département", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(3000)->addText($data['DEPARTEMENT'] ?? 'ATLANTIQUE', ['name' => 'Arial']);
+        $table->addCell(3000)->addText("Commune", ['bold' => true, 'name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['COMMUNE'], ['name' => 'Calibri']);
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
-        $table->addCell(3000)->addText("Type de zone (ARCEP)", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(3000)->addText($data['TYPE_DE_ZONE'] ?? 'ZONE 1', ['name' => 'Arial']);
+        $table->addCell(3000)->addText("Département", ['bold' => true, 'name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['DEPARTEMENT'], ['name' => 'Calibri']);
+
+        $table->addRow();
+        $table->addCell(3000, ['vMerge' => 'continue']);
+        $table->addCell(3000)->addText("Type de zone (ARCEP)", ['bold' => true, 'name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['TYPE DE ZONE'], ['name' => 'Calibri']);
 
         // --- Cartographie de la zone ---
         $table->addRow();
-        $table->addCell(3000)->addText("Cartographie de la zone", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText("Cartographie de la zone", ['bold' => true, 'name' => 'Calibri']);
         $cell = $table->addCell(6000, ['gridSpan' => 2]);
         if (!empty($imagePaths['cartographie_zone']) && file_exists($imagePaths['cartographie_zone'])) {
             $cell->addImage($imagePaths['cartographie_zone'], [
@@ -626,25 +647,22 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $table->addCell(3000)->addText("Noms", ['bold' => true, 'name' => 'Arial']);
         $table->addCell(3000)->addText("Latitude (°), Longitude (°)", ['bold' => true, 'name' => 'Arial']);
 
-        $points = [
-            ["Ecole Primaire Publique de Drabo", "6.505, 2.30734"],
-            ["CSP Sainte Johana", "6.49131, 2.31869"],
-            ["Complexe scolaire Notre Dame de Fatima", "6.49221, 2.29506"],
-            ["Complexe Scolaire Jean Piaget 3", "6.47743, 2.29529"],
-            ["Cocon du savoir", "6.46349, 2.29954"],
-            ["Marché de Tokan", "6.45843, 2.31744"],
-            ["Stade Omnisport de Houeto", "6.44606, 2.31134"],
-            ["Pharmacie de Centrale de Maria Gleta2 - PHARMACIE CAMP GUEZO 2", "6.43047, 2.2999"],
-            ["Complexe scolaire et parascolaire le potier divin", "6.42013, 2.29308"],
-        ];
+        $points = $data['POINTS_STATIQUES'] ?? [];
 
-        foreach ($points as $index => $p) {
+        if (!empty($points)) {
+            foreach ($points as $p) {
+                $table->addRow();
+                $table->addCell(3000, ['vMerge' => 'continue']);
+                $table->addCell(3000)->addText((string) ($p[0] ?? ''), ['name' => 'Arial']);
+                $table->addCell(3000)->addText((string) ($p[1] ?? ''), ['name' => 'Arial']);
+            }
+        } else {
             $table->addRow();
-            // première cellule fusionnée
             $table->addCell(3000, ['vMerge' => 'continue']);
-            $table->addCell(3000)->addText($p[0], ['name' => 'Arial']);
-            $table->addCell(3000)->addText($p[1], ['name' => 'Arial']);
+            $table->addCell(3000)->addText('(Non renseigné)', ['name' => 'Arial']);
+            $table->addCell(3000)->addText('', ['name' => 'Arial']);
         }
+
         $table->addRow();
         $table->addCell(3000)->addText("Cartographie de la zone avec les points statiques retenus", ['bold' => true, 'name' => 'Arial']);
         $cell = $table->addCell(6000, ['gridSpan' => 2]);
@@ -656,6 +674,94 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             ]);
         } else {
             $cell->addText("(Image manquante)", ['name' => 'Arial']);
+        }
+        $section->addTextBreak(4);
+        $this->addFooter($section);
+    }
+
+    /**
+     * Indicateur de performance
+     */
+
+    private function pageIndicateursPerformance($phpWord)
+    {
+        // Section unique pour titre + paragraphe + tableau
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Titre
+        $section->addText(
+            "4.3. Rappel des indicateurs de performance et des seuils",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // Paragraphe explicatif
+        $section->addText(
+            "Les indicateurs de performance et les seuils d’une localité de type ZONE 1 définis par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN sont récapitulés dans le tableau suivant (UL : Upload / DL : Download) :",
+            ['size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::BOTH]
+        );
+
+        $section->addTextBreak(4);
+
+        // Tableau dans la même section
+        $table = $section->addTable([
+            'borderSize' => 6,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+            'width' => 9000,
+        ]);
+
+        // En-têtes
+        $table->addRow(900);
+        $headers = [
+            "N°",
+            "Services",
+            "Indicateurs",
+            "Définition",
+            "Seuils (2022), ZONE 1\nTcg : Taux de couverture géographique"
+        ];
+        foreach ($headers as $h) {
+            $cell = $table->addCell(2000, ['valign' => 'center']);
+            $cell->addText($h, ['bold' => true, 'name' => 'Calibri'], ['breakWord' => true, 'spaceAfter' => 0, 'lineHeight' => 1]);
+        }
+
+        // Données du tableau (inchangé)
+        $indicateurs = [
+            ['1', 'Couverture Radio 2G', 'RxLev', 'Niveau du signal reçu en 2G', '> - 87 dBm, Tcg ≥ 90%'],
+            ['2', 'Couverture Radio 3G', 'RSCP', 'Niveau du signal reçu en 3G', '> - 85 dBm, Tcg ≥ 90%'],
+            ['3', 'Couverture Radio 4G', 'RSRP', 'Niveau du signal reçu en 4G', '> - 90 dBm, Tcg ≥ 90%'],
+            ['4', 'Voix', 'Taux de communications réussies', 'Rapport du nombre d’appels établis et maintenus pendant 2 minutes sur le nombre total de tentatives d’appels', '≥ 99%'],
+            ['5', '', 'Taux de blocage des appels', 'Rapport du nombre de tentatives d’appels bloqués sur le nombre total de tentatives d’appels', '< 1%'],
+            ['6', '', 'Taux de coupure des appels', 'Rapport du nombre d’appels interrompus sur le nombre total d’appels établis', '< 1%'],
+            ['7', '', 'MOS : Note requise', 'Note moyenne d’appréciation de la qualité d’écoute', '≥ 2,8'],
+            ['8', 'SMS', 'Taux de succès d’envoi et de réception des SMS dans un délai < 6 s', 'Rapport du nombre de SMS envoyés et reçus avec succès en moins de 6 secondes sur le nombre total de SMS envoyés', '99%'],
+            ['9', 'Service Data 3G HTTP', 'Taux de connexion réussie à internet', 'Rapport du nombre de pages web affichées sur le nombre total de tentatives', '≥ 96%'],
+            ['10', '', 'Durée moyenne d’établissement d’une connexion internet', 'Rapport de la somme des délais de connexions établies sur le nombre total de tentatives de connexion de données', '< 10 s'],
+            ['11', '', 'Taux d’échec de connexion à internet', 'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives', '< 3%'],
+            ['12', '', 'Débit moyen de transmission de données sur internet', 'Volume de données écoulé par unité de temps pour un nombre de sessions', '≥ 1 Mbps'],
+            ['13', 'Service Data 3G FTP', 'Débit de téléchargement de données DL-3G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink', '≥ 2 Mbps'],
+            ['14', '', 'Débit de chargement de données UL-3G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink', '≥ 1 Mbps'],
+            ['15', '', 'Taux d’échec de connexion FTP', 'Rapport du nombre d’échecs de chargement ou de téléchargement d’un fichier FTP sur le nombre total de tentatives', '< 3%'],
+            ['16', 'Service Data 4G', 'Taux d’échec de connexion à internet', 'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives', '< 3%'],
+            ['17', '', 'Taux de coupure de connexion internet', 'Rapport du nombre de connexions coupées sur le nombre total de connexions établies', '≤ 3%'],
+            ['18', '', 'Débit de téléchargement de données DL-4G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink', '> 5 Mbps'],
+            ['19', '', 'Débit de chargement de données UL-4G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink', '> 2 Mbps'],
+        ];
+
+        foreach ($indicateurs as $ind) {
+            $row = $table->addRow(900);
+            foreach ($ind as $val) {
+                $cell = $row->addCell(2000, ['valign' => 'top']);
+                $cell->addText($val, ['name' => 'Arial', 'size' => 10], ['spaceAfter' => 0, 'lineHeight' => 1, 'breakWord' => true]);
+            }
         }
 
         $this->addFooter($section);
