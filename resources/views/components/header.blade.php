@@ -2,10 +2,10 @@
     <div class="container mx-auto flex items-center justify-between py-4">
         <!-- Logo à gauche -->
         <div class="flex items-center">
-            <img src="{{ asset('storage/delcom.png') }}" alt="Logo Delcom" class="h-12 w-auto">
+            <a href="{{ route('dashbord') }}">
+                <img src="{{ asset('storage/delcom.png') }}" alt="Logo Delcom" class="h-12 w-auto cursor-pointer">
+            </a>
         </div>
-
-   
 
         <!-- Bouton menu mobile -->
         <div class="md:hidden">

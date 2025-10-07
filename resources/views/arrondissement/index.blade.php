@@ -3,7 +3,7 @@
 @section('title', 'Delcom Group')
 
 @section('content')
-    <div class="md:mt-5 container mx-auto rounded-lg">
+    <div class="md:mt-5 max-w-6xl rounded-lg mx-auto flex flex-col items-center">
 
         <!-- Bouton Télécharger Exemple aligné à droite -->
         <div class="flex w-full justify-end mb-4">
@@ -18,15 +18,15 @@
                 Exemplaire
             </a>
         </div>
-        <!-- Formulaire -->
-        <form action="{{ route('conversion.upload') }}" method="POST" enctype="multipart/form-data"
-            class="flex flex-col gap-6 md:mt-10">
+
+        <form action="{{ route('arrondissement.upload') }}" method="POST" enctype="multipart/form-data"
+            class="flex flex-col gap-6 md:mt-10 w-full">
             @csrf
 
-            <div class="flex flex-col gap-6 md:w-[700px]">
-
-                <!-- Input pour Cartographie de la zone -->
-                <div>
+            <!-- Ligne 1 : deux images côte à côte qui occupent tout l'espace -->
+            <div class="flex gap-6 w-full">
+                <!-- Cartographie de la zone -->
+                <div class="flex-1">
                     <label class="block mb-2 text-gray-700 font-medium">Cartographie de la zone :</label>
                     <label
                         class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
@@ -37,14 +37,13 @@
                         <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir une image</span>
                         <input type="file" name="cartographie_zone" accept="image/png, image/jpeg, image/jpg"
                             class="hidden" />
-
                     </label>
                 </div>
 
-                <!-- Input pour Cartographie avec points statiques -->
-                <div>
+                <!-- Cartographie avec points statiques -->
+                <div class="flex-1">
                     <label class="block mb-2 text-gray-700 font-medium">Cartographie de la zone avec points statiques
-                        retenus :</label>
+                        :</label>
                     <label
                         class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
                         <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,19 +55,39 @@
                             class="hidden" />
                     </label>
                 </div>
+            </div>
 
-                <!-- Input Excel (placé en dernier avant le bouton) -->
-                <div>
-                    <label class="block mb-2 text-gray-700 font-medium">Sélectionnez votre fichier Excel :</label>
-                    <input type="file" name="excel_file" accept=".xls,.xlsx"
-                        class="block w-full p-3 border rounded-lg text-gray-700 focus:outline-none focus:ring-1 focus:ring-orange-400">
+            <!-- Ligne 2 : couverture légende -->
+            <div class="w-full">
+                <label class="block mb-2 text-gray-700 font-medium">Page de couverture du signal (max 10 images) :</label>
+                <label
+                    class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
+                    <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
+                    </svg>
+                    <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir des images</span>
+                    <input type="file" name="couverture_legende[]" accept="image/png, image/jpeg, image/jpg" class="hidden"
+                        multiple />
+                </label>
+
+                <!-- Zone de prévisualisation -->
+                <div id="preview-container" class="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 hidden">
+                    <!-- Les images prévisualisées apparaîtront ici -->
                 </div>
+            </div>
+
+            <!-- Ligne 3 : Excel -->
+            <div class="w-full">
+                <label class="block mb-2 text-gray-700 font-medium">Sélectionnez votre fichier Excel :</label>
+                <input type="file" name="excel_file" accept=".xls,.xlsx"
+                    class="block w-full p-3 border rounded-lg text-gray-700 focus:outline-none focus:ring-1 focus:ring-orange-400">
             </div>
 
             <!-- Bouton Upload -->
             <button type="submit" id="submitBtn"
-                class="max-w-[700px] mt-4 px-6 py-3 bg-orange-500 text-white rounded-lg font-medium hover:bg-orange-600 transition flex items-center justify-center gap-2">
-                <span id="btnText">Convertir</span>
+                class="w-full mt-4 px-6 py-3 bg-orange-500 text-white rounded-lg font-medium hover:bg-orange-600 transition flex items-center justify-center gap-2">
+                <span id="btnText">Generer</span>
                 <svg id="btnSpinner" class="hidden w-5 h-5 text-white animate-spin" xmlns="http://www.w3.org/2000/svg"
                     fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -76,6 +95,8 @@
                 </svg>
             </button>
         </form>
+
+
     </div>
 @endsection
 
@@ -147,7 +168,7 @@
                 success: function (response) {
                     const a = document.createElement("a");
                     a.href = response.download_url;
-                    a.setAttribute("download", response.file_name); 
+                    a.setAttribute("download", response.file_name);
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
@@ -174,6 +195,93 @@
                 }
             })
 
+        });
+
+        // Stockage des images sélectionnées
+        let selectedImages = [];
+
+        // Gestion de la prévisualisation des images multiples
+        $("input[name='couverture_legende[]']").on("change", function () {
+            const newFiles = Array.from(this.files);
+            const previewContainer = $("#preview-container");
+
+            // Ajouter les nouvelles images à la liste existante
+            newFiles.forEach(file => {
+                if (file.type.startsWith('image/') && !selectedImages.find(img => img.name === file.name && img.size === file.size)) {
+                    selectedImages.push(file);
+                }
+            });
+
+            // Vérifier la limite de 10 images
+            if (selectedImages.length > 10) {
+                Toastify({
+                    text: "Maximum 10 images autorisées !",
+                    duration: 3000,
+                    gravity: "top",
+                    position: "right",
+                    backgroundColor: "#f56565",
+                }).showToast();
+
+                // Garder seulement les 10 premières
+                selectedImages = selectedImages.slice(0, 10);
+            }
+            updateInputFiles();
+
+            updatePreview();
+        });
+
+        // Fonction pour mettre à jour l'input avec les fichiers sélectionnés
+        function updateInputFiles() {
+            const input = $("input[name='couverture_legende[]']")[0];
+            const dt = new DataTransfer();
+
+            selectedImages.forEach(file => {
+                dt.items.add(file);
+            });
+
+            input.files = dt.files;
+        }
+
+        // Fonction pour mettre à jour la prévisualisation
+        function updatePreview() {
+            const previewContainer = $("#preview-container");
+            previewContainer.empty();
+
+            if (selectedImages.length > 0) {
+                previewContainer.removeClass("hidden");
+
+                selectedImages.forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const previewItem = $(`
+                            <div class="relative">
+                                <img src="${e.target.result}" 
+                                     class="w-full h-24 object-cover rounded-lg border-2 border-gray-200" 
+                                     alt="Prévisualisation ${index + 1}">
+                                <div class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-pointer remove-image" data-index="${index}">
+                                    ×
+                                </div>
+                            </div>
+                        `);
+                        previewContainer.append(previewItem);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            } else {
+                previewContainer.addClass("hidden");
+            }
+        }
+
+        // Gestion de la suppression d'images individuelles
+        $(document).on("click", ".remove-image", function () {
+            const index = $(this).data("index");
+
+            // Supprimer l'image du tableau
+            selectedImages.splice(index, 1);
+
+            // Mettre à jour l'input et la prévisualisation
+            updateInputFiles();
+            updatePreview();
         });
     });
 

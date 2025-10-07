@@ -10,4 +10,4 @@ Route::get('/', [DashbordController::class, 'index'])->name('dashbord');
 Route::get('/raport', [RapportController::class, 'index'])->name('rapport.index');
 
 Route::get('/arrondissement', [ConversionController::class, 'index'])->name('arrondissement.index');
-Route::post('/conversion/upload', [ConversionController::class, 'upload'])->name('conversion.upload');
+Route::post('/conversion/upload', [ConversionController::class, 'upload'])->name('arrondissement.upload');

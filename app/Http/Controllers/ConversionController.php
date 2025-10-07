@@ -14,7 +14,7 @@ class ConversionController extends Controller
 {
     public function index()
     {
-        return view('conversion.index');
+        return view('arrondissement.index');
     }
 
     public function upload(Request $request)
@@ -115,6 +115,7 @@ class ConversionController extends Controller
             $this->pageMethodologie($phpWord);
             $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
             $this->pageIndicateursPerformance($phpWord, $data);
+            $this->pageResultatsCouverture($phpWord);
 
             // Génération du nom du fichier
             $client = strtoupper($data['CLIENT'] ?? 'Client');
@@ -637,7 +638,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         if (!empty($imagePaths['cartographie_zone']) && file_exists($imagePaths['cartographie_zone'])) {
             $cell->addImage($imagePaths['cartographie_zone'], [
                 'width' => 270,
-                'height' => 200,
+                'height' => 250,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER
             ]);
@@ -672,7 +673,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         if (!empty($imagePaths['cartographie_points']) && file_exists($imagePaths['cartographie_points'])) {
             $cell->addImage($imagePaths['cartographie_points'], [
                 'width' => 270,
-                'height' => 200,
+                'height' => 250,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER
             ]);
@@ -688,7 +689,6 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
      */
     private function pageIndicateursPerformance($phpWord, $data)
     {
-        // Section unique pour titre + paragraphe + tableau
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -706,21 +706,20 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $section->addTextBreak(1);
 
         // Zone choisie
-        $zone = strtoupper((string) ($data['TYPE_DE_ZONE'] ?? ($data['TYPE DE ZONE'] ?? 'ZONE 1')));
+        $zone = strtoupper((string) ($data['TYPE DE ZONE'] ?? ($data['TYPE_DE_ZONE'] ?? 'ZONE 1')));
         if (!in_array($zone, ['ZONE 1', 'ZONE 2', 'ZONE 3'])) {
             $zone = 'ZONE 1';
         }
 
-        // Paragraphe explicatif
         $section->addText(
-            "Les indicateurs de performance et les seuils d’une localité de type $zone définis par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN sont récapitulés dans le tableau suivant (UL : Upload / DL : Download) :",
+            "Les indicateurs de performance et les seuils d’une localité de type $zone définis par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN sont récapitulés dans le tableau suivant (UL : Upload / DL : Download) :",
             ['size' => 12, 'name' => 'Arial'],
             ['alignment' => Jc::BOTH]
         );
 
-        $section->addTextBreak(4);
+        $section->addTextBreak(2);
 
-        // Tableau dans la même section
+        // Tableau
         $table = $section->addTable([
             'borderSize' => 6,
             'borderColor' => '000000',
@@ -728,177 +727,130 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'width' => 9000,
         ]);
 
-        // En-têtes avec libellé zone
+        // Ligne d'en-tête
         $table->addRow(900);
-        $headers = [
-            'N°',
-            'Services',
-            'Indicateurs',
-            'Définition',
-            "Seuils (2022), $zone\nTcg : Taux de couverture géographique"
-        ];
-        foreach ($headers as $h) {
-            $cell = $table->addCell(2000, ['valign' => 'center']);
-            $cell->addText($h, ['bold' => true, 'name' => 'Calibri'], [
-                'breakWord' => true,
-                'spaceAfter' => 0,
-                'lineHeight' => 1
-            ]);
-        }
+        $table->addCell(800)->addText('N°', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table->addCell(2500)->addText('Services', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table->addCell(5500)->addText('Indicateurs', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
 
-        // Définition des services et indicateurs
+        // Données fixes
         $rowsFixed = [
-            ['Couverture Radio 2G', [
-                ['RxLev', 'Niveau du signal reçu en 2G'],
-            ]],
-            ['Couverture Radio 3G', [
-                ['RSCP', 'Niveau du signal reçu en 3G'],
-            ]],
-            ['Couverture Radio 4G', [
-                ['RSRP', 'Niveau du signal reçu en 4G'],
-            ]],
+            ['Couverture Radio 2G', ['RxLev']],
+            ['Couverture Radio 3G', ['RSCP']],
+            ['Couverture Radio 4G', ['RSRP']],
             ['Voix', [
-                ['Taux de communications réussies', 'Rapport du nombre d’appels établis et maintenus pendant 2 minutes sur le nombre total de tentatives d’appels'],
-                ['Taux de blocage des appels', 'Rapport du nombre de tentatives d’appels bloqués sur le nombre total de tentatives d’appels'],
-                ['Taux de coupure des appels', 'Rapport du nombre d’appels interrompus sur le nombre total d’appels établis'],
-                ['MOS : Note requise', 'Note moyenne d’appréciation de la qualité d’écoute'],
+                'Taux de communications réussies',
+                'Taux de blocage des appels',
+                'Taux de coupure des appels',
+                'MOS : Note requise',
             ]],
             ['SMS', [
-                ['Taux de succès d’envoi et de réception des SMS dans un délai < 6 s', 'Rapport du nombre de SMS envoyés et reçus avec succès en moins de 6 secondes sur le nombre total de SMS envoyés'],
+                'Taux de succès d’envoi et de réception des SMS dans un délai < 6 s',
             ]],
             ['Service Data 3G HTTP', [
-                ['Taux de connexion réussie à internet', 'Rapport du nombre de pages web affichées sur le nombre total de tentatives'],
-                ['Durée moyenne d’établissement d’une connexion internet', 'Rapport de la somme des délais de connexions établies sur le nombre total de tentatives de connexion de données'],
-                ['Taux d’échec de connexion à internet', 'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives'],
-                ['Débit moyen de transmission de données sur internet', 'Volume de données écoulé par unité de temps pour un nombre de sessions'],
+                'Taux de connexion réussie à internet',
+                'Durée moyenne d’établissement d’une connexion internet',
+                'Taux d’échec de connexion à internet',
+                'Débit moyen de transmission de données sur internet',
             ]],
             ['Service Data 3G FTP', [
-                ['Débit de téléchargement de données DL-3G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink'],
-                ['Débit de chargement de données UL-3G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink'],
-                ['Taux d’échec de connexion FTP', 'Rapport du nombre d’échecs de chargement ou de téléchargement d’un fichier FTP sur le nombre total de tentatives'],
+                'Débit de téléchargement de données DL-3G',
+                'Débit de chargement de données UL-3G',
+                'Taux d’échec de connexion FTP',
             ]],
             ['Service Data 4G', [
-                ['Taux d’échec de connexion à internet', 'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives'],
-                ['Taux de coupure de connexion internet', 'Rapport du nombre de connexions coupées sur le nombre total de connexions établies'],
-                ['Débit de téléchargement de données DL-4G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink'],
-                ['Débit de chargement de données UL-4G', 'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink'],
+                'Taux d’échec de connexion à internet',
+                'Taux de coupure de connexion internet',
+                'Débit de téléchargement de données DL-4G',
+                'Débit de chargement de données UL-4G',
             ]],
         ];
 
-        // Seuils dynamiques (par zone)
-        // Seuils dynamiques
-        $seuils = [
-            'ZONE 1' => [
-                '> - 87 dBm, Tcg ≥ 90%',
-                '> - 85 dBm, Tcg ≥ 90%',
-                '> - 90 dBm, Tcg ≥ 90%',
-                '≥ 99%',
-                '< 1%',
-                '< 1%',
-                '≥ 2,8',
-                '≥ 96%',
-                '< 10 s',
-                '< 3%',
-                '≥ 2 Mbps',
-                '≥ 1 Mbps',
-                '≥ 2 Mbps',
-                '< 3%',
-                '< 3%',
-                '< 3%',
-                '≤ 3%',
-                '≥ 5 Mbps',
-                '≥ 2 Mbps'
-            ],
-
-            'ZONE 2' => [
-                '> - 87 dBm, Tcg ≥ 90%',
-                '> - 85 dBm, Tcg ≥ 90%',
-                '> - 90 dBm, Tcg ≥ 90%',
-                '≥ 95%',
-                '< 1%',
-                '< 1%',
-                '≥ 2,8',
-                '≥ 95%',
-                '< 15 s',
-                '< 3%',
-                '≥ 384 kbps',
-                '≥ 384 kbps',
-                '≥ 144 kbps',
-                '< 3%',
-                '< 3%',
-                '< 3%',
-                '≤ 3%',
-                '≥ 5 Mbps',
-                '≥ 2 Mbps'
-            ],
-
-            'ZONE 3' => [
-                '> - 87 dBm, Tcg ≥ 90%',
-                '> - 85 dBm, Tcg ≥ 90%',
-                '> - 90 dBm, Tcg ≥ 90%',
-                '≥ 95%',
-                '< 5%',
-                '< 5%',
-                '≥ 2,8',
-                '≥ 95%',
-                '< 20 s',
-                '< 5%',
-                '≥ 384 kbps',
-                '≥ 384 kbps',
-                '≥ 100 kbps',
-                '< 3%',
-                '< 3%',
-                '< 3%',
-                '≤ 3%',
-                '≥ 5 Mbps',
-                '≥ 2 Mbps'
-            ],
-        ];
-
-        $col5 = $seuils[$zone];
-
         $numero = 1;
-        $seuilIndex = 0;
 
         foreach ($rowsFixed as $block) {
             $service = $block[0];
             $indicateurs = $block[1];
-            $rowCount = count($indicateurs);
 
             foreach ($indicateurs as $i => $indicateur) {
                 $row = $table->addRow(900);
 
-                // Colonne N°
+                // N°
                 if ($i === 0) {
-                    $row->addCell(800, ['vMerge' => 'restart'])->addText($numero, ['name' => 'Arial', 'size' => 10]);
+                    $row->addCell(800, ['vMerge' => 'restart'])
+                        ->addText($numero, ['name' => 'Arial', 'size' => 10], ['alignment' => Jc::CENTER]);
                 } else {
                     $row->addCell(800, ['vMerge' => 'continue']);
                 }
 
-                // Colonne Services
+                // Services
                 if ($i === 0) {
-                    $row->addCell(2500, ['vMerge' => 'restart'])->addText($service, ['name' => 'Arial', 'size' => 10]);
+                    $row->addCell(2500, ['vMerge' => 'restart'])
+                        ->addText($service, ['name' => 'Arial', 'size' => 10]);
                 } else {
                     $row->addCell(2500, ['vMerge' => 'continue']);
                 }
 
-                // Colonne Indicateurs
-                $row->addCell(3000)->addText($indicateur[0], ['name' => 'Arial', 'size' => 10]);
-
-                // Colonne Définition
-                $row->addCell(3500)->addText($indicateur[1], ['name' => 'Arial', 'size' => 10]);
-
-                // Colonne Seuil (dynamique selon zone)
-                $row->addCell(2500)->addText($col5[$seuilIndex], ['name' => 'Arial', 'size' => 10]);
-
-                $seuilIndex++;
+                // Indicateurs
+                $row->addCell(5700)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
             }
 
             $numero++;
         }
+    }
+    /**
+     * Resultats
+     */
+    private function pageResultatsCouverture($phpWord)
+    {
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // === Titre principal ===
+        $section->addText(
+            "V. Présentation et analyse des résultats",
+            ['bold' => true, 'size' => 16, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+
+        $section->addTextBreak(2);
+
+        // === Sous-titre 5.1 ===
+        $section->addText(
+            "5.1. Résultats des mesures de couverture",
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // === Sous-sous-titre 5.1.1 ===
+        $section->addText(
+            "5.1.1. Niveau du champ 2G",
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+
+        $section->addTextBreak(1);
+
+        // === Paragraphe explicatif ===
+        $section->addText(
+            "Carte de couverture avec légende du niveau de signal",
+            ['name' => 'Arial', 'size' => 11],
+            ['alignment' => Jc::BOTH]
+        );
+
+        $section->addTextBreak(4);
 
         $this->addFooter($section);
     }
+
+
+
 
     /**
      * Pied de page
