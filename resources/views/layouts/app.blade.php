@@ -8,11 +8,16 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="bg-gray-100 min-h-screen">
-     @include('components.header')
-    <div class="container mx-auto p-6">
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    @include('components.header')
+
+    <!-- Contenu principal -->
+    <div class="container mx-auto p-6 flex-grow">
         @yield('content')
     </div>
+
+    @include('components.footer')
 </body>
+
 
 </html>
