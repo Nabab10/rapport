@@ -156,72 +156,73 @@ class ConversionController extends Controller
     /**
      * Page de garde
      */
-      private function pageGarde($phpWord, $data)
-{
-    // Section pour la page de garde uniquement
-    $section = $phpWord->addSection([
-        'marginTop' => 0,
-        'marginBottom' => 0,
-        'marginLeft' => 0,
-        'marginRight' => 0,
-        'differentFirstPageHeaderFooter' => true,
-    ]);
+    private function pageGarde($phpWord, $data)
+    {
+        // Section pour la page de garde uniquement
+        $section = $phpWord->addSection([
+            'marginTop' => 0,
+            'marginBottom' => 0,
+            'marginLeft' => 0,
+            'marginRight' => 0,
+            'differentFirstPageHeaderFooter' => true,
+        ]);
 
-    // IMAGE DE FOND
-    $section->addImage(
-        storage_path('app/public/garde.png'),
-        [
-            'width' => 595,
-            'height' => 842,
-            'positioning' => 'absolute',
-            'posHorizontal' => \PhpOffice\PhpWord\Style\Image::POSITION_HORIZONTAL_LEFT,
-            'posVertical'   => \PhpOffice\PhpWord\Style\Image::POSITION_VERTICAL_TOP,
-            'wrappingStyle' => 'behind',
-            'keepAspectRatio' => true,
-        ]
-    );
+        // IMAGE DE FOND
+        $section->addImage(
+            storage_path('app/public/garde.png'),
+            [
+                'width' => 595,
+                'height' => 842,
+                'positioning' => 'absolute',
+                'posHorizontal' => \PhpOffice\PhpWord\Style\Image::POSITION_HORIZONTAL_LEFT,
+                'posVertical'   => \PhpOffice\PhpWord\Style\Image::POSITION_VERTICAL_TOP,
+                'wrappingStyle' => 'behind',
+                'keepAspectRatio' => true,
+            ]
+        );
 
-    // Texte centré sur la page
-    $section->addTextBreak(20);
-    $arrondissement = $data['ARRONDISSEMENT'] ?? '';
-    $commune = $data['COMMUNE'] ?? '';
-    $departement = $data['DEPARTEMENT'] ?? '';
-    $client = $data['CLIENT'] ?? '';
-    $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
+        // Contenu
+        $section->addTextBreak(20);
+        $arrondissement = $data['ARRONDISSEMENT'] ?? '';
+        $commune = $data['COMMUNE'] ?? '';
+        $departement = $data['DEPARTEMENT'] ?? '';
+        $client = $data['CLIENT'] ?? '';
+        $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
 
-    $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
-        "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
-        "$arrondissement - $commune ($departement)";
-
-    $section->addText(strtoupper($titre), ['bold' => true, 'size' => 18, 'name' => 'Calibri'], ['alignment' => Jc::CENTER]);
-    $section->addTextBreak(8);
-    $section->addText(strtoupper($client), ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'], ['alignment' => Jc::CENTER]);
-    $section->addTextBreak(15);
-
-    $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
-    setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
-    $moisAnnee = $dateObj ? strftime('%B %Y', $dateObj->getTimestamp()) : '';
-    $section->addText(strtoupper($moisAnnee), ['bold' => true, 'size' => 16, 'name' => 'Calibri'], ['alignment' => Jc::CENTER]);
-
-    // Footer uniquement sur la page de garde
-    $this->addFooter($section);
-
-    // --- Section suivante pour le reste du document ---
-    $sectionSuivante = $phpWord->addSection([
-        'marginTop' => 1000,
-        'marginBottom' => 1000,
-        'marginLeft' => 1200,
-        'marginRight' => 1200,
-    ]);
-
-    // Header avec numéro de page uniquement pour les pages suivantes
-    $header = $sectionSuivante->addHeader();
-    $header->addPreserveText('{PAGE}', ['size' => 12, 'name' => 'Calibri'], ['alignment' => Jc::RIGHT]);
-}
+        $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
+            "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
+            "$arrondissement - $commune ($departement)";
 
 
+        $titleTable = $section->addTable(['width' => 9500, 'alignment' => JcTable::CENTER]);
+        $titleTable->addRow(1200);
+        $titleCell = $titleTable->addCell(9500, ['bgColor' => '1F2C56', 'valign' => 'center']);
+        $titleCell->addText(
+            strtoupper($titre),
+            ['bold' => true, 'size' => 18, 'name' => 'Calibri', 'color' => 'FFD700'],
+            ['alignment' => Jc::CENTER]
+        );
 
+        $section->addTextBreak(8);
+        $section->addText(
+            strtoupper($client),
+            ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'],
+            ['alignment' => Jc::CENTER]
+        );
+        $section->addTextBreak(15);
 
+        $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
+        setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
+        $moisAnnee = $dateObj ? strftime('%B %Y', $dateObj->getTimestamp()) : '';
+        $section->addText(
+            strtoupper($moisAnnee),
+            ['bold' => true, 'size' => 16, 'name' => 'Calibri'],
+            ['alignment' => Jc::CENTER]
+        );
+
+        // Footer uniquement sur la page de garde
+        $this->addFooter($section);
+    }
 
     /**
      * Page du plan (table des matières fixe)
@@ -253,9 +254,9 @@ class ConversionController extends Controller
 
         $section->addTextBreak(5);
         // Titre centré avec fond bleu
-        $table = $section->addTable();
-        $table->addRow();
-        $cell = $table->addCell(9000, ['bgColor' => '1F2C56']);
+        $table = $section->addTable(['width' => 9500, 'alignment' => JcTable::CENTER]);
+        $table->addRow(1200);
+        $cell = $table->addCell(9500, ['bgColor' => '1F2C56', 'valign' => 'center']);
         $cell->addText(
             "Table des matières",
             ['bold' => true, 'size' => 14, 'name' => 'Calibri', 'color' => 'FFD700'],
@@ -462,9 +463,10 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             $table->addCell(3000, $cellStyle)->addText($m[0], ['name' => 'Calibri', 'bold' => true]);
             $table->addCell(2000, $cellStyle)->addText($m[1], ['name' => 'Calibri', 'bold' => true]);
             $table->addCell(4000, $cellStyle)->addImage(storage_path("app/public/" . $m[2]), [
-                'width' => 100,
+                'width' => 140,
                 'height' => 100,
                 'alignment' => Jc::CENTER,
+                'wrappingStyle' => 'square',
             ]);
         }
         // Footer
@@ -626,7 +628,7 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
         $table->addCell(3000)->addText("Type de zone (ARCEP)", ['bold' => true, 'name' => 'Calibri']);
-        $table->addCell(3000)->addText($data['TYPE DE ZONE'], ['name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['TYPE_DE_ZONE'] ?? ($data['TYPE DE ZONE'] ?? ''), ['name' => 'Calibri']);
 
         // --- Cartographie de la zone ---
         $table->addRow();
@@ -634,9 +636,10 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $cell = $table->addCell(6000, ['gridSpan' => 2]);
         if (!empty($imagePaths['cartographie_zone']) && file_exists($imagePaths['cartographie_zone'])) {
             $cell->addImage($imagePaths['cartographie_zone'], [
-                'width' => 400,
-                'height' => 300,
-                'alignment' => Jc::CENTER,
+                'width' => 270,
+                'height' => 200,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER
             ]);
         } else {
             $cell->addText("(Image manquante)", ['name' => 'Arial']);
@@ -668,9 +671,10 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         $cell = $table->addCell(6000, ['gridSpan' => 2]);
         if (!empty($imagePaths['cartographie_points']) && file_exists($imagePaths['cartographie_points'])) {
             $cell->addImage($imagePaths['cartographie_points'], [
-                'width' => 400,
-                'height' => 300,
-                'alignment' => Jc::CENTER,
+                'width' => 270,
+                'height' => 200,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER
             ]);
         } else {
             $cell->addText("(Image manquante)", ['name' => 'Arial']);
@@ -682,7 +686,6 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
     /**
      * Indicateur de performance
      */
-
     private function pageIndicateursPerformance($phpWord)
     {
         // Section unique pour titre + paragraphe + tableau
