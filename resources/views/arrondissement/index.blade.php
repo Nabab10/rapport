@@ -23,7 +23,7 @@
             class="flex flex-col gap-6 md:mt-10 w-full">
             @csrf
 
-            <!-- Ligne 1 : deux images côte à côte qui occupent tout l'espace -->
+            <!-- Ligne 1 : deux images côte à côte -->
             <div class="flex gap-6 w-full">
                 <!-- Cartographie de la zone -->
                 <div class="flex-1">
@@ -56,28 +56,66 @@
                     </label>
                 </div>
             </div>
+            <!-- Ligne 3 : Inputs pour les niveaux de champ (en image aussi) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block mb-2 text-gray-700 font-medium">Niveau du champ 2G :</label>
+                    <label
+                        class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
+                        <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
+                        </svg>
+                        <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir une image</span>
+                        <input type="file" name="niveau_champ_2g" accept="image/png, image/jpeg, image/jpg"
+                            class="hidden" />
+                    </label>
+                </div>
 
-            <!-- Ligne 2 : couverture légende -->
-            <div class="w-full">
-                <label class="block mb-2 text-gray-700 font-medium">Page de couverture du signal (max 10 images) :</label>
-                <label
-                    class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
-                    <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
-                    </svg>
-                    <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir des images</span>
-                    <input type="file" name="couverture_legende[]" accept="image/png, image/jpeg, image/jpg" class="hidden"
-                        multiple />
-                </label>
+                <div>
+                    <label class="block mb-2 text-gray-700 font-medium">Niveau du champ 3G :</label>
+                    <label
+                        class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
+                        <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
+                        </svg>
+                        <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir une image</span>
+                        <input type="file" name="niveau_champ_3g" accept="image/png, image/jpeg, image/jpg"
+                            class="hidden" />
+                    </label>
+                </div>
 
-                <!-- Zone de prévisualisation -->
-                <div id="preview-container" class="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 hidden">
-                    <!-- Les images prévisualisées apparaîtront ici -->
+                <div>
+                    <label class="block mb-2 text-gray-700 font-medium">Niveau du champ 4G :</label>
+                    <label
+                        class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
+                        <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
+                        </svg>
+                        <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir une image</span>
+                        <input type="file" name="niveau_champ_4g" accept="image/png, image/jpeg, image/jpg"
+                            class="hidden" />
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block mb-2 text-gray-700 font-medium">Niveau du champ 4G (bande 800 MHz) :</label>
+                    <label
+                        class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-orange-400 transition">
+                        <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16V4m0 0L3 8m4-4l4 4M17 8h4M3 20h18M3 12h18" />
+                        </svg>
+                        <span class="mt-2 text-sm text-gray-600">Cliquez pour choisir une image</span>
+                        <input type="file" name="niveau_champ_4g_800" accept="image/png, image/jpeg, image/jpg"
+                            class="hidden" />
+                    </label>
                 </div>
             </div>
 
-            <!-- Ligne 3 : Excel -->
+            <!-- Ligne 4 : Excel -->
             <div class="w-full">
                 <label class="block mb-2 text-gray-700 font-medium">Sélectionnez votre fichier Excel :</label>
                 <input type="file" name="excel_file" accept=".xls,.xlsx"
@@ -96,7 +134,6 @@
             </button>
         </form>
 
-
     </div>
 @endsection
 
@@ -108,7 +145,7 @@
     $(document).ready(function () {
         // Afficher le nom du fichier choisi
         $("input[type='file']").on("change", function () {
-            const fileName = this.files[0] ? this.files[0].name : "Aucun fichier choisi";
+            const fileName = this.files[0] ? this.files[0].name : "Cliquez pour choisir une image";
             $(this).closest("label").find("span").text(fileName);
         });
 
@@ -118,43 +155,45 @@
             // Récupération des fichiers
             const cartographieZone = $("input[name='cartographie_zone']")[0].files[0];
             const cartographiePoints = $("input[name='cartographie_points']")[0].files[0];
+            const champ2g = $("input[name='niveau_champ_2g']")[0].files[0];
+            const champ3g = $("input[name='niveau_champ_3g']")[0].files[0];
+            const champ4g = $("input[name='niveau_champ_4g']")[0].files[0];
+            const champ4g800 = $("input[name='niveau_champ_4g_800']")[0].files[0];
             const excelFile = $("input[name='excel_file']")[0].files[0];
 
-            // Vérification des fichiers individuellement
+            // Vérifications
             if (!cartographieZone) {
-                Toastify({
-                    text: "Veuillez sélectionner l'image de la cartographie de la zone !",
-                    duration: 3000,
-                    gravity: "top",
-                    position: "right",
-                    backgroundColor: "#f56565",
-                }).showToast();
+                showError("Veuillez sélectionner l'image de la cartographie de la zone !");
                 return;
             }
             if (!cartographiePoints) {
-                Toastify({
-                    text: "Veuillez sélectionner l'image avec les points statiques !",
-                    duration: 3000,
-                    gravity: "top",
-                    position: "right",
-                    backgroundColor: "#f56565",
-                }).showToast();
+                showError("Veuillez sélectionner l'image avec les points statiques !");
+                return;
+            }
+            if (!champ2g) {
+                showError("Veuillez sélectionner l'image du niveau de champ 2G !");
+                return;
+            }
+            if (!champ3g) {
+                showError("Veuillez sélectionner l'image du niveau de champ 3G !");
+                return;
+            }
+            if (!champ4g) {
+                showError("Veuillez sélectionner l'image du niveau de champ 4G !");
+                return;
+            }
+            if (!champ4g800) {
+                showError("Veuillez sélectionner l'image du niveau de champ 4G (800 MHz) !");
                 return;
             }
             if (!excelFile) {
-                Toastify({
-                    text: "Veuillez sélectionner le fichier Excel !",
-                    duration: 3000,
-                    gravity: "top",
-                    position: "right",
-                    backgroundColor: "#f56565",
-                }).showToast();
+                showError("Veuillez sélectionner le fichier Excel !");
                 return;
             }
 
             let formData = new FormData(this);
 
-
+            // Désactiver bouton et afficher spinner
             $("#submitBtn").prop("disabled", true).addClass("opacity-70 cursor-not-allowed");
             $("#btnText").text("En cours...");
             $("#btnSpinner").removeClass("hidden");
@@ -174,115 +213,29 @@
                     document.body.removeChild(a);
                 },
                 error: function (xhr) {
-                    console.log(xhr);
-
                     let message = "Une erreur est survenue.";
                     if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
                         message = Object.values(xhr.responseJSON.errors).flat().join(" ");
                     }
-                    Toastify({
-                        text: message,
-                        duration: 5000,
-                        gravity: "top",
-                        position: "right",
-                        backgroundColor: "#f56565",
-                    }).showToast();
+                    showError(message);
                 },
                 complete: function () {
                     $("#submitBtn").prop("disabled", false).removeClass("opacity-70 cursor-not-allowed");
-                    $("#btnText").text("Convertir");
+                    $("#btnText").text("Generer");
                     $("#btnSpinner").addClass("hidden");
                 }
-            })
-
-        });
-
-        // Stockage des images sélectionnées
-        let selectedImages = [];
-
-        // Gestion de la prévisualisation des images multiples
-        $("input[name='couverture_legende[]']").on("change", function () {
-            const newFiles = Array.from(this.files);
-            const previewContainer = $("#preview-container");
-
-            // Ajouter les nouvelles images à la liste existante
-            newFiles.forEach(file => {
-                if (file.type.startsWith('image/') && !selectedImages.find(img => img.name === file.name && img.size === file.size)) {
-                    selectedImages.push(file);
-                }
             });
-
-            // Vérifier la limite de 10 images
-            if (selectedImages.length > 10) {
-                Toastify({
-                    text: "Maximum 10 images autorisées !",
-                    duration: 3000,
-                    gravity: "top",
-                    position: "right",
-                    backgroundColor: "#f56565",
-                }).showToast();
-
-                // Garder seulement les 10 premières
-                selectedImages = selectedImages.slice(0, 10);
-            }
-            updateInputFiles();
-
-            updatePreview();
         });
 
-        // Fonction pour mettre à jour l'input avec les fichiers sélectionnés
-        function updateInputFiles() {
-            const input = $("input[name='couverture_legende[]']")[0];
-            const dt = new DataTransfer();
-
-            selectedImages.forEach(file => {
-                dt.items.add(file);
-            });
-
-            input.files = dt.files;
+        // Fonction générique pour les erreurs
+        function showError(message) {
+            Toastify({
+                text: message,
+                duration: 3000,
+                gravity: "top",
+                position: "right",
+                backgroundColor: "#f56565",
+            }).showToast();
         }
-
-        // Fonction pour mettre à jour la prévisualisation
-        function updatePreview() {
-            const previewContainer = $("#preview-container");
-            previewContainer.empty();
-
-            if (selectedImages.length > 0) {
-                previewContainer.removeClass("hidden");
-
-                selectedImages.forEach((file, index) => {
-                    const reader = new FileReader();
-                    reader.onload = function (e) {
-                        const previewItem = $(`
-                            <div class="relative">
-                                <img src="${e.target.result}" 
-                                     class="w-full h-24 object-cover rounded-lg border-2 border-gray-200" 
-                                     alt="Prévisualisation ${index + 1}">
-                                <div class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs cursor-pointer remove-image" data-index="${index}">
-                                    ×
-                                </div>
-                            </div>
-                        `);
-                        previewContainer.append(previewItem);
-                    };
-                    reader.readAsDataURL(file);
-                });
-            } else {
-                previewContainer.addClass("hidden");
-            }
-        }
-
-        // Gestion de la suppression d'images individuelles
-        $(document).on("click", ".remove-image", function () {
-            const index = $(this).data("index");
-
-            // Supprimer l'image du tableau
-            selectedImages.splice(index, 1);
-
-            // Mettre à jour l'input et la prévisualisation
-            updateInputFiles();
-            updatePreview();
-        });
     });
-
 </script>

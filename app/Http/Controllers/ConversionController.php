@@ -6,9 +6,11 @@ use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpWord\Style\Table;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpWord\SimpleType\JcTable;
+use PhpOffice\PhpWord\SimpleType\TblWidth;
 
 class ConversionController extends Controller
 {
@@ -21,20 +23,48 @@ class ConversionController extends Controller
     {
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
-            'cartographie_zone' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'cartographie_points' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+            'cartographie_points' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+
+            'niveau_champ_2g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+            'niveau_champ_3g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+            'niveau_champ_4g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+            'niveau_champ_4g_800' => 'required|image|mimes:jpg,jpeg,png|max:10240',
         ], [
             'excel_file.required' => 'Le fichier Excel est requis.',
             'excel_file.file' => 'Le fichier Excel doit être un fichier valide.',
             'excel_file.mimes' => 'Le fichier Excel doit être au format .xls ou .xlsx.',
 
             'cartographie_zone.image' => 'La cartographie de la zone doit être une image.',
+            'cartographie_zone.required' => "L'image de cartographie de la zone est obligatoire.",
             'cartographie_zone.mimes' => 'La cartographie de la zone doit être au format JPG, JPEG ou PNG.',
-            'cartographie_zone.max' => "L'image de la cartographie de la zone ne doit pas dépasser 2 Mo.",
+            'cartographie_zone.max' => "L'image de la cartographie de la zone ne doit pas dépasser 10 Mo.",
 
+            'cartographie_points.required' => "L'image de cartographie avec les points est obligatoire",
             'cartographie_points.image' => 'La cartographie avec points statiques doit être une image.',
             'cartographie_points.mimes' => 'La cartographie avec points statiques doit être au format JPG, JPEG ou PNG.',
-            'cartographie_points.max' => 'La cartographie avec points statiques ne doit pas dépasser 2 Mo.',
+            'cartographie_points.max' => 'La cartographie avec points statiques ne doit pas dépasser 10 Mo.',
+
+            'niveau_champ_2g.image' => 'Le niveau de champ 2G doit être une image.',
+            'niveau_champ_2g.mimes' => 'Le niveau de champ 2G doit être au format JPG, JPEG ou PNG.',
+            'niveau_champ_2g.max' => "Le niveau de champ 2G ne doit pas dépasser 10 Mo.",
+            'niveau_champ_2g.required' => "L'image du niveau de champ 2G est obligatoire.",
+
+            'niveau_champ_3g.image' => 'Le niveau de champ 3G doit être une image.',
+            'niveau_champ_3g.mimes' => 'Le niveau de champ 3G doit être au format JPG, JPEG ou PNG.',
+            'niveau_champ_3g.max' => "Le niveau de champ 3G ne doit pas dépasser 10 Mo.",
+            'niveau_champ_3g.required' => "L'image du niveau de champ 3G est obligatoire.",
+
+            'niveau_champ_4g.image' => 'Le niveau de champ 4G doit être une image.',
+            'niveau_champ_4g.mimes' => 'Le niveau de champ 4G doit être au format JPG, JPEG ou PNG.',
+            'niveau_champ_4g.max' => "Le niveau de champ 4G ne doit pas dépasser 10 Mo.",
+            'niveau_champ_4g.required' => "L'image du niveau de champ 4G est obligatoire.",
+
+            'niveau_champ_4g_800.image' => 'Le niveau de champ 4G (800 MHz) doit être une image.',
+            'niveau_champ_4g_800.mimes' => 'Le niveau de champ 4G (800 MHz) doit être au format JPG, JPEG ou PNG.',
+            'niveau_champ_4g_800.max' => "Le niveau de champ 4G (800 MHz) ne doit pas dépasser 10 Mo.",
+            'niveau_champ_4g_800.required' => "L'image du niveau de champ 4G (800 MHz) est obligatoire.",
+
         ]);
 
         $imagePaths = [];
@@ -49,17 +79,64 @@ class ConversionController extends Controller
                 $path = $request->file('cartographie_points')->store('images', 'public');
                 $imagePaths['cartographie_points'] = storage_path('app/public/' . $path);
             }
+            if ($request->hasFile('niveau_champ_2g')) {
+                $path = $request->file('niveau_champ_2g')->store('images', 'public');
+                $imagePaths['niveau_champ_2g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('niveau_champ_3g')) {
+                $path = $request->file('niveau_champ_3g')->store('images', 'public');
+                $imagePaths['niveau_champ_3g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('niveau_champ_4g')) {
+                $path = $request->file('niveau_champ_4g')->store('images', 'public');
+                $imagePaths['niveau_champ_4g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('niveau_champ_4g_800')) {
+                $path = $request->file('niveau_champ_4g_800')->store('images', 'public');
+                $imagePaths['niveau_champ_4g_800'] = storage_path('app/public/' . $path);
+            }
 
             // Lecture du fichier Excel
             $file = $request->file('excel_file');
             $spreadsheet = IOFactory::load($file->getPathname());
             $sheet = $spreadsheet->getActiveSheet();
+
+            //RECUPERATION DES RESULTAS DE MESURE
+
+            $couvertureRows = [
+                '2G' => 68,
+                '3G' => 74,
+                '4G' => 79,
+                '4G (800 MHz)' => 85,
+            ];
+            $couvertureData = [];
+            foreach ($couvertureRows as $techno => $row) {
+                $niveauSignal   = $sheet->getCell("A$row")->getCalculatedValue();
+                $tauxCouverture = $sheet->getCell("B$row")->getCalculatedValue();
+                $seuilArcep     = $sheet->getCell("C$row")->getCalculatedValue();
+                $conformite     = $sheet->getCell("D$row")->getCalculatedValue();
+
+                $couvertureData[$techno] = [
+                    'Niveau de signal'             => $niveauSignal,
+                    "Taux de couverture $techno"  => $tauxCouverture,
+                    'Seuil ARCEP'                  => $seuilArcep,
+                    'Conformité'                   => $conformite,
+                ];
+            }
             $data = [];
             foreach ($sheet->getRowIterator() as $row) {
                 $cellIterator = $row->getCellIterator();
                 $cellIterator->setIterateOnlyExistingCells(true);
                 $cells = [];
-                foreach ($cellIterator as $cell) $cells[] = $cell->getValue();
+
+                foreach ($cellIterator as $cell) {
+                    try {
+                        $cells[] = $cell->getCalculatedValue();
+                    } catch (\PhpOffice\PhpSpreadsheet\Calculation\Exception $e) {
+                        $cells[] = $cell->getValue() ?? $cell->getFormattedValue();
+                    }
+                }
+
                 if (count($cells) >= 2) {
                     $key = trim(strtoupper((string) $cells[0]));
                     $value = $cells[1];
@@ -68,6 +145,7 @@ class ConversionController extends Controller
                     }
                 }
             }
+
 
             // Extraction des points statiques: colonne A = libellé, B = Noms, C = Latitude/Longitude
             $pointsStatiques = [];
@@ -115,7 +193,7 @@ class ConversionController extends Controller
             $this->pageMethodologie($phpWord);
             $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
             $this->pageIndicateursPerformance($phpWord, $data);
-            $this->pageResultatsCouverture($phpWord);
+            $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
 
             // Génération du nom du fichier
             $client = strtoupper($data['CLIENT'] ?? 'Client');
@@ -190,14 +268,26 @@ class ConversionController extends Controller
         $client = $data['CLIENT'] ?? '';
         $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
 
+        // Titre complet
         $titre = "RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE " .
             "ET DE LA QUALITÉ DE SERVICE DE RÉSEAUX MOBILES POUR " .
             "$arrondissement - $commune ($departement)";
 
+        // Tableau du titre qui prend 100% de la largeur
+        $titleTable = $section->addTable([
+            'width' => 100 * 50, // 100%
+            'unit' => TblWidth::PERCENT,
+            'alignment' => JcTable::CENTER
+        ]);
 
-        $titleTable = $section->addTable(['width' => 9500, 'alignment' => JcTable::CENTER]);
         $titleTable->addRow(1200);
-        $titleCell = $titleTable->addCell(9500, ['bgColor' => '1F2C56', 'valign' => 'center']);
+
+        // Cellule du titre qui prend aussi 100%
+        $titleCell = $titleTable->addCell(100 * 50, [
+            'bgColor' => '1F2C56',
+            'valign' => 'center'
+        ]);
+
         $titleCell->addText(
             strtoupper($titre),
             ['bold' => true, 'size' => 18, 'name' => 'Calibri', 'color' => 'FFD700'],
@@ -322,8 +412,8 @@ class ConversionController extends Controller
         $section->addTextBreak(3);
 
         $texte1 = "Le cabinet DELCOM GROUP réalise des mesures de qualité de service des réseaux mobiles. 
-Il s’agit des mesures de la couverture du réseau, de la qualité des services Voix, SMS et Data, selon le protocole de mesure de la décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 de l’Autorité de Régulation des Communications Electroniques et de la Poste du Bénin (ARCEP BENIN). 
-Cette décision décrit le protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du Bénin.";
+            Il s’agit des mesures de la couverture du réseau, de la qualité des services Voix, SMS et Data, selon le protocole de mesure de la décision N°2020-350/ARCEP/PT/SE/DAF/DJPC/DAR/DCT/GU du 15 décembre 2020 de l’Autorité de Régulation des Communications Electroniques et de la Poste du Bénin (ARCEP BENIN). 
+                Cette décision décrit le protocole de réalisation des mesures de la couverture, de la qualité de service et de la qualité expérientielle des réseaux mobiles de communication électronique en République du Bénin.";
 
         $section->addText($texte1, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
         $section->addTextBreak(1);
@@ -366,29 +456,42 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'width' => 9000,
         ]);
 
-        // Ligne 1
-        $table->addRow();
-        $table->addCell(3000)->addText("Objet de la campagne", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000)->addText("Évaluation de la couverture et de la qualité de service des réseaux mobiles", ['name' => 'Arial']);
+        // Récupération des données dynamiques
+        $objetCampagne   = $data['OBJET DE LA CAMPAGNE'] ?? 'Objet non défini';
+        $operateur       = $data['OPERATEUR CONCERNE'] ?? 'Opérateur non défini';
+        $dateMesures     = $data['DATE DES MESURES'] ?? 'Date non définie';
+        $trancheHoraires = $data['TRANCHE HORAIRE DES MESURES'] ?? [];
 
-        // Ligne 2
-        $table->addRow();
-        $table->addCell(3000)->addText("Opérateur concerné", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000)->addText("MOOV AFRICA BENIN (MAB)", ['name' => 'Arial']);
 
-        // Ligne 3
+        // Ligne 1 - Objet de la campagne
         $table->addRow();
-        $table->addCell(3000)->addText("Date(s) des mesures", ['bold' => true, 'name' => 'Arial']);
-        $table->addCell(6000)->addText("Jeudi 03 juillet 2025 (1 jour)", ['name' => 'Arial']);
+        $table->addCell(3000)->addText("Objet de la campagne", ['bold' => true, 'name' => 'Arial', 'size' => 12]);
+        $table->addCell(6000)->addText($objetCampagne, ['name' => 'Arial', 'size' => 12]);
 
-        // Ligne 4 avec plusieurs lignes
+        // Ligne 2 - Opérateur concerné
         $table->addRow();
-        $table->addCell(3000)->addText("Tranches horaires de mesures", ['bold' => true, 'name' => 'Arial']);
+        $table->addCell(3000)->addText("Opérateur concerné", ['bold' => true, 'name' => 'Arial', 'size' => 12]);
+        $table->addCell(6000)->addText($operateur, ['name' => 'Arial', 'size' => 12]);
+
+        // Ligne 3 - Date(s) des mesures
+        $table->addRow();
+        $table->addCell(3000)->addText("Date(s) des mesures", ['bold' => true, 'name' => 'Arial', 'size' => 12]);
+        $table->addCell(6000)->addText($dateMesures, ['name' => 'Arial', 'size' => 12]);
+
+        // Ligne 4 - Tranches horaires
+        $table->addRow();
+        $table->addCell(3000)->addText("Tranches horaires de mesures", ['bold' => true, 'name' => 'Arial', 'size' => 12]);
         $cell = $table->addCell(6000);
 
-        // Méthode pour conserver les sauts de ligne
-        $cell->addText("Matinée : 07h00 à 12h00", ['name' => 'Arial']);
-        $cell->addText("Après-midi : 13h00 à 21h00", ['name' => 'Arial']);
+        // Si la valeur est un tableau, on boucle dessus
+        if (is_array($trancheHoraires)) {
+            foreach ($trancheHoraires as $tranche) {
+                $cell->addText($tranche, ['name' => 'Arial', 'size' => 12]);
+            }
+        } else {
+            // Sinon on affiche tel quel (cas où c’est une simple chaîne)
+            $cell->addText($trancheHoraires, ['name' => 'Arial', 'size' => 12]);
+        }
 
 
         // Footer
@@ -542,6 +645,18 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         );
 
         $section->addTextBreak(3);
+
+        // ============================
+        // Ajout du titre avant tableau
+        // ============================
+        $section->addText(
+            "Les services suivants ont été évalués :",
+            ['bold' => true, 'size' => 13, 'name' => 'Calibri'],
+            ['alignment' => Jc::LEFT, 'spaceAfter' => 200]
+        );
+
+        $section->addTextBreak(1);
+
         // Tableau des services
         $services = [
             ["Tests / Services", "Couverture", "Dynamique Voix", "SMS", "Statique Data", "HTTP", "FTP"],
@@ -565,9 +680,14 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         foreach ($services as $row) {
             $table->addRow(900);
             foreach ($row as $cellText) {
-                $table->addCell(1400, $cellStyle)->addText($cellText, ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+                $table->addCell(1400, $cellStyle)->addText(
+                    $cellText,
+                    ['bold' => true, 'name' => 'Arial'],
+                    ['alignment' => Jc::CENTER]
+                );
             }
         }
+
         $section->addTextBreak(1);
         $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
         $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
@@ -690,10 +810,11 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
     private function pageIndicateursPerformance($phpWord, $data)
     {
         $section = $phpWord->addSection([
+            'orientation' => 'landscape',
             'marginTop' => 1000,
             'marginBottom' => 1000,
-            'marginLeft' => 1200,
-            'marginRight' => 1200,
+            'marginLeft' => 500,
+            'marginRight' => 500,
         ]);
 
         // Titre
@@ -721,19 +842,63 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
 
         // Tableau
         $table = $section->addTable([
-            'borderSize' => 6,
+            'borderSize' => 12,
             'borderColor' => '000000',
-            'cellMargin' => 80,
-            'width' => 9000,
+            'cellMargin' => 30,
+            'width' => 12000,
         ]);
 
         // Ligne d'en-tête
-        $table->addRow(900);
+        $table->addRow(500);
         $table->addCell(800)->addText('N°', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
         $table->addCell(2500)->addText('Services', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table->addCell(5500)->addText('Indicateurs', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table->addCell(4500)->addText('Indicateurs', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table->addCell(4500)->addText('Définition', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table->addCell(3000)->addText('Taux de couverture géographique', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
 
-        // Données fixes
+        $definitions = [
+            'Niveau du signal reçu en 2G',
+            'Niveau du signal reçu en 3G',
+            'Niveau du signal reçu en 4G',
+            'Rapport du nombre d’appels établis et maintenus pendant 2 minutes sur le nombre total de tentatives d’appels',
+            'Rapport du nombre de tentatives d’appels bloqués sur le nombre total de tentatives d’appels',
+            'Rapport du nombre d’appels interrompus sur le nombre total d’appels établis',
+            'Note moyenne d’appréciation de la qualité d’écoute',
+            'Rapport du nombre de SMS envoyés et reçus avec succès en moins de 6 secondes sur le nombre total de SMS envoyés',
+            'Rapport du nombre de pages web affichées sur le nombre total de tentatives',
+            'Rapport de la somme des délais de connexions établies sur le nombre total de tentatives de connexion de données',
+            'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives',
+            'Volume de données écoulé par unité de temps pour un nombre de sessions',
+            'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink',
+            'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
+            'Rapport du nombre d’échecs de chargement ou de téléchargement d’un fichier FTP sur le nombre total de tentatives',
+            'Rapport du nombre d’échecs de demandes d’affichage d’une page web sur le nombre total de tentatives',
+            'Rapport du nombre de connexions coupées sur le nombre total de connexions établies',
+            'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink',
+            'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
+        ];
+        $tcg = [
+            '> -87 dBm, Tcg ≥ 90%',
+            '> -85 dBm, Tcg ≥ 90%',
+            '> -90 dBm, Tcg ≥ 90%',
+            '≥ 99%',
+            '< 1%',
+            '< 1%',
+            '≥ 2,8',
+            '99%',
+            '≥ 96%',
+            '< 10 s',
+            '< 3%',
+            '≥ 1 Mbps',
+            '≥ 2 Mbps',
+            '≥ 1 Mbps',
+            '< 3%',
+            '< 3%',
+            '≤ 3%',
+            '> 5 Mbps',
+            '> 2 Mbps',
+        ];
+
         $rowsFixed = [
             ['Couverture Radio 2G', ['RxLev']],
             ['Couverture Radio 3G', ['RSCP']],
@@ -767,41 +932,53 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
         ];
 
         $numero = 1;
-
+        $definitionIndex = 0;
         foreach ($rowsFixed as $block) {
             $service = $block[0];
             $indicateurs = $block[1];
+            // Nombre de lignes pour ce service
+            $numIndicateurs = count($indicateurs);
 
             foreach ($indicateurs as $i => $indicateur) {
-                $row = $table->addRow(900);
+                // Échapper les caractères spéciaux
+                $indicateur = str_replace('<', 'moins de', $indicateur);
 
-                // N°
+                $row = $table->addRow(500);
+
+                // N° avec vMerge
                 if ($i === 0) {
-                    $row->addCell(800, ['vMerge' => 'restart'])
+                    $row->addCell(500, ['vMerge' => 'restart'])
                         ->addText($numero, ['name' => 'Arial', 'size' => 10], ['alignment' => Jc::CENTER]);
                 } else {
-                    $row->addCell(800, ['vMerge' => 'continue']);
+                    $row->addCell(500, ['vMerge' => 'continue']);
                 }
 
-                // Services
+                // Services avec vMerge
                 if ($i === 0) {
-                    $row->addCell(2500, ['vMerge' => 'restart'])
+                    $row->addCell(1500, ['vMerge' => 'restart'])
                         ->addText($service, ['name' => 'Arial', 'size' => 10]);
                 } else {
-                    $row->addCell(2500, ['vMerge' => 'continue']);
+                    $row->addCell(1500, ['vMerge' => 'continue']);
                 }
 
-                // Indicateurs
-                $row->addCell(5700)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
+                // Indicateurs (pas de fusion)
+                $row->addCell(5500)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
+
+                // Définition
+                $row->addCell(5500)->addText($definitions[$definitionIndex], ['name' => 'Arial', 'size' => 10]);
+
+                // Taux de couverture géographique
+                $row->addCell(2500)->addText($tcg[$definitionIndex], ['name' => 'Arial', 'size' => 10]);
             }
 
             $numero++;
         }
     }
+
     /**
      * Resultats
      */
-    private function pageResultatsCouverture($phpWord)
+    private function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
         $section = $phpWord->addSection([
             'marginTop' => 1000,
@@ -810,47 +987,101 @@ Cette décision décrit le protocole de réalisation des mesures de la couvertur
             'marginRight' => 1200,
         ]);
 
-        // === Titre principal ===
+        // Titre principal
         $section->addText(
             "V. Présentation et analyse des résultats",
             ['bold' => true, 'size' => 16, 'name' => 'Arial'],
             ['alignment' => Jc::LEFT]
         );
-
         $section->addTextBreak(2);
 
-        // === Sous-titre 5.1 ===
+        // Sous-titre
         $section->addText(
             "5.1. Résultats des mesures de couverture",
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
             ['alignment' => Jc::LEFT]
         );
-
         $section->addTextBreak(1);
 
-        // === Sous-sous-titre 5.1.1 ===
-        $section->addText(
-            "5.1.1. Niveau du champ 2G",
-            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
-        );
+        $index = 1;
+        foreach ($couvertureData as $techno => $data) {
+            // Sous-sous-titre
+            $section->addText(
+                "5.1.$index. Niveau du champ $techno",
+                ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+                ['alignment' => Jc::LEFT]
+            );
+            $section->addTextBreak(1);
 
-        $section->addTextBreak(1);
+            // Texte explicatif
+            $section->addText(
+                "- Carte de couverture avec légende du niveau de signal",
+                ['name' => 'Arial', 'size' => 11, 'bold' => true],
+                ['alignment' => Jc::BOTH]
+            );
+            $section->addTextBreak(1);
 
-        // === Paragraphe explicatif ===
-        $section->addText(
-            "Carte de couverture avec légende du niveau de signal",
-            ['name' => 'Arial', 'size' => 11],
-            ['alignment' => Jc::BOTH]
-        );
+            // Image si dispo
+            $imageKey = match ($techno) {
+                '2G' => 'niveau_champ_2g',
+                '3G' => 'niveau_champ_3g',
+                '4G' => 'niveau_champ_4g',
+                '4G (800 MHz)' => 'niveau_champ_4g_800',
+                default => null
+            };
+            if ($imageKey && !empty($imagePaths[$imageKey]) && file_exists($imagePaths[$imageKey])) {
+                $section->addImage($imagePaths[$imageKey], [
+                    'width' => 270,
+                    'height' => 250,
+                    'alignment' => Jc::CENTER
+                ]);
+            }
+            $section->addTextBreak(2);
 
-        $section->addTextBreak(4);
+            // Titre du tableau
+            $section->addText(
+                "Tableau du taux de couverture $techno",
+                ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+                ['alignment' => Jc::LEFT]
+            );
+            $section->addTextBreak(1);
+
+            // Création du tableau
+            $table = $section->addTable([
+                'borderSize' => 12,
+                'borderColor' => '000000',
+                'cellMargin' => 80,
+            ]);
+
+            // En-tête
+            $table->addRow();
+            $table->addCell(2500)->addText("Niveau de signal", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText("Taux de couverture $techno", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText("Seuil ARCEP", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText("Conformité", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+            // Ligne avec données
+            $table->addRow();
+            $table->addCell(2500)->addText($data['Niveau de signal'], ['size' => 10], ['alignment' => Jc::CENTER]);
+
+
+            $tauxTexte = is_numeric($data["Taux de couverture $techno"]) ? round($data["Taux de couverture $techno"] * 100, 2) . ' %' : $data["Taux de couverture $techno"];
+            $tauxColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
+            $table->addCell(2500)->addText($tauxTexte, ['size' => 10, 'color' => $tauxColor], ['alignment' => Jc::CENTER]);
+
+
+            $table->addCell(2500)->addText($data['Seuil ARCEP'] ?: '----', ['size' => 10], ['alignment' => Jc::CENTER]);
+
+
+            $conformiteColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
+            $table->addCell(2500)->addText($data['Conformité'] ?: '----', ['size' => 10, 'color' => $conformiteColor], ['alignment' => Jc::CENTER]);
+
+            $section->addTextBreak(3);
+            $index++;
+        }
 
         $this->addFooter($section);
     }
-
-
-
 
     /**
      * Pied de page
