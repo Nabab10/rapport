@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpWord\Style\Table;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpWord\SimpleType\Jc;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
-use PhpOffice\PhpWord\Style\Table;
 
 class ConversionController extends Controller
 {
@@ -223,7 +224,6 @@ class ConversionController extends Controller
             }
 
             // Extrait les données pour les recommandations
-
             $recommandationsData = [];
             $startRow = 194;
             $highestRow = $sheet->getHighestRow();
@@ -269,6 +269,167 @@ class ConversionController extends Controller
                 }
             }
 
+            //SERVICE VOIX
+            $voixData = [];
+            $startRow = 95;
+            $highestRow = $sheet->getHighestRow();
+
+            // Lire l'en-tête si nécessaire
+            $headerA = trim((string) $sheet->getCell("A$startRow")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRow")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRow")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRow")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRow")->getCalculatedValue());
+
+            for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '')
+                    break; // fin du tableau
+
+                $voixData[] = [
+                    'Service Voix' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(), // <-- valeur en % telle qu'affichée
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
+
+
+            // SERVICE SMS
+            $smsData = [];
+            $startRowSms = 107;
+
+            // Lire l'en-tête (mêmes colonnes)
+            $headerA = trim((string) $sheet->getCell("A$startRowSms")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRowSms")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRowSms")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRowSms")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRowSms")->getCalculatedValue());
+
+            for ($r = $startRowSms + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '')
+                    break; // fin du tableau SMS
+
+                $smsData[] = [
+                    'Service SMS' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(),
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
+
+            // SERVICE DATA 3G
+            $data3G = [];
+            $startRowData3G = 114;
+            $highestRow = $sheet->getHighestRow();
+
+            // Lire l'en-tête (mêmes colonnes)
+            $headerA = trim((string) $sheet->getCell("A$startRowData3G")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRowData3G")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRowData3G")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRowData3G")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRowData3G")->getCalculatedValue());
+
+            // Parcours des lignes suivantes
+            for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '')
+                    break; // fin du tableau Data 3G
+
+                $data3G[] = [
+                    'HTTP WEB 3G ' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(),
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
+
+            // SERVICE FTP 3G
+            $ftp3GData = [];
+            $startRowFtp = 126; // ligne de l'en-tête
+            $highestRow = $sheet->getHighestRow();
+
+            // Lire l'en-tête si nécessaire (mêmes colonnes)
+            $headerA = trim((string) $sheet->getCell("A$startRowFtp")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRowFtp")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRowFtp")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRowFtp")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRowFtp")->getCalculatedValue());
+
+            // Boucle pour récupérer les lignes
+            for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '') {
+                    break; // fin du tableau FTP 3G
+                }
+
+                $ftp3GData[] = [
+                    'FTP 3G' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(), // valeur formatée comme % si applicable
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
+
+            // SERVICE DATA 4G
+            $data4G = [];
+            $startRowData3G = 139;
+            $highestRow = $sheet->getHighestRow();
+
+            // Lire l'en-tête (mêmes colonnes)
+            $headerA = trim((string) $sheet->getCell("A$startRowData3G")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRowData3G")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRowData3G")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRowData3G")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRowData3G")->getCalculatedValue());
+
+            // Parcours des lignes suivantes
+            for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '')
+                    break; // fin du tableau Data 3G
+
+                $data4G[] = [
+                    'HTTP WEB 4G ' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(),
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
+
+            // SERVICE FTP 4G
+            $ftp4GData = [];
+            $startRowFtp = 151; // ligne de l'en-tête
+            $highestRow = $sheet->getHighestRow();
+
+            // Lire l'en-tête si nécessaire (mêmes colonnes)
+            $headerA = trim((string) $sheet->getCell("A$startRowFtp")->getCalculatedValue());
+            $headerB = trim((string) $sheet->getCell("B$startRowFtp")->getCalculatedValue());
+            $headerC = trim((string) $sheet->getCell("C$startRowFtp")->getCalculatedValue());
+            $headerD = trim((string) $sheet->getCell("D$startRowFtp")->getCalculatedValue());
+            $headerE = trim((string) $sheet->getCell("E$startRowFtp")->getCalculatedValue());
+
+            // Boucle pour récupérer les lignes
+            for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $sheet->getCell("A$r")->getCalculatedValue());
+                if ($service === '') {
+                    break; // fin du tableau FTP 3G
+                }
+
+                $ftp4GData[] = [
+                    'FTP 4G' => $service,
+                    'Nombre' => $sheet->getCell("B$r")->getCalculatedValue(),
+                    'Taux/Valeur' => $sheet->getCell("C$r")->getFormattedValue(), // valeur formatée comme % si applicable
+                    'Seuil ARCEP' => $sheet->getCell("D$r")->getCalculatedValue(),
+                    'Conformité' => $sheet->getCell("E$r")->getCalculatedValue(),
+                ];
+            }
 
             // --- Récupération de la conclusion depuis la cellule B212 ---
             $conclusionText = '';
@@ -291,10 +452,14 @@ class ConversionController extends Controller
             $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
             $this->pageIndicateursPerformance($phpWord, $data);
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
+            $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData);
+            $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData);
+            $this->pageRecapKpis($phpWord);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
 
-            // Génération du nom du fichier
+
+            // Génération du nom du fichier 
             $client = strtoupper($data['CLIENT'] ?? 'Client');
             $arr = strtoupper($data['ARRONDISSEMENT'] ?? 'Arrondissement');
             $comm = strtoupper($data['COMMUNE'] ?? 'Commune');
@@ -408,9 +573,6 @@ class ConversionController extends Controller
             ['bold' => true, 'size' => 16, 'name' => 'Calibri'],
             ['alignment' => Jc::CENTER]
         );
-
-        // Footer uniquement sur la page de garde
-        $this->addFooter($section);
     }
 
     /**
@@ -1144,7 +1306,7 @@ class ConversionController extends Controller
             );
             $section->addTextBreak(1);
 
-            // 🖼️ Image du niveau de champ
+
             $imageKey = match ($techno) {
                 '2G' => 'niveau_champ_2g',
                 '3G' => 'niveau_champ_3g',
@@ -1163,7 +1325,7 @@ class ConversionController extends Controller
 
             $section->addTextBreak(2);
 
-            // 🧮 Titre du tableau
+
             $section->addText(
                 "Tableau du taux de couverture $techno",
                 ['bold' => true, 'size' => 11, 'name' => 'Arial'],
@@ -1202,7 +1364,7 @@ class ConversionController extends Controller
 
             $section->addTextBreak(3);
 
-            // 📊 Histogramme du niveau de signal
+
             $section->addText(
                 "Histogramme du niveau de signal $techno",
                 ['bold' => true, 'size' => 11, 'name' => 'Arial', 'underline' => 'single'],
@@ -1232,6 +1394,520 @@ class ConversionController extends Controller
         }
 
         // Pied de page
+        $this->addFooter($section);
+    }
+
+    private function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData)
+    {
+
+        // Nouvelle section (nouvelle page)
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+        $section->addTextBreak(2);
+
+        // 🔹 Titre principal
+        $section->addText(
+            '5.1. Résultats des mesures des services Voix et SMS',
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(2);
+
+        // 🔹 Sous-titre
+        $section->addText(
+            '5.2.1 Service Voix',
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Titre du tableau
+        $section->addText(
+            'Tableau des résultats du service Voix',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Création du tableau
+        $table = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // En-têtes
+        $table->addRow();
+        $table->addCell(2500)->addText('Service Voix', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+
+
+        foreach ($voixData as $index => $row) {
+            // 🔹 Nettoyage des caractères problématiques
+            $service = htmlspecialchars(strip_tags((string) $row['Service Voix']));
+            $nombre = htmlspecialchars(strip_tags((string) $row['Nombre']));
+            $taux = htmlspecialchars(strip_tags((string) $row['Taux/Valeur']));
+            $seuil = htmlspecialchars(strip_tags((string) $row['Seuil ARCEP']));
+            $conf = htmlspecialchars(strip_tags((string) $row['Conformité']));
+
+            $table->addRow();
+            $table->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+
+            $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+        // ======================================================
+        // 🔸 5.2.2 Service SMS
+        // ======================================================
+        $section->addText(
+            '5.2.2 Service SMS',
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        $section->addText(
+            'Tableau des résultats du service SMS',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Tableau SMS
+        $tableSms = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // En-têtes
+        $tableSms->addRow();
+        $tableSms->addCell(2500)->addText('Service SMS', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableSms->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableSms->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableSms->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableSms->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        foreach ($smsData as $row) {
+            $service = htmlspecialchars(strip_tags((string) $row['Service SMS']));
+            $nombre = htmlspecialchars(strip_tags((string) $row['Nombre']));
+            $taux = htmlspecialchars(strip_tags((string) $row['Taux/Valeur']));
+            $seuil = htmlspecialchars(strip_tags((string) $row['Seuil ARCEP']));
+            $conf = htmlspecialchars(strip_tags((string) $row['Conformité']));
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+
+            $tableSms->addRow();
+            $tableSms->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableSms->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableSms->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableSms->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableSms->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+
+        // Pied de page
+        $this->addFooter($section);
+    }
+
+    /**
+     * RESULTATS DATA
+     */
+    private function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData)
+    {
+
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+        $section->addTextBreak(2);
+
+        // --------------------------------------------------------------
+        // 🔸 5.3 Résultats des mesures du service Data
+        // --------------------------------------------------------------
+        $section->addText(
+            '5.3. Résultats des mesures du service Data',
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(2);
+
+        // --------------------------------------------------------------
+        // 🔹 5.3.1 Services Data 3G
+        // --------------------------------------------------------------
+        $section->addText(
+            '5.3.1 Services Data 3G',
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+        // 🔹 5.3.1.1 HTTP WEB 3G
+        // --------------------------------------------------------------
+        $section->addText(
+            '5.3.1.1 HTTP WEB 3G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+        // 🔸 Tableau des résultats de HTTP WEB 3G
+        // --------------------------------------------------------------
+        $section->addText(
+            'Tableau des résultats de HTTP WEB 3G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Création du tableau
+        $table = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // 🔸 En-têtes
+        $table->addRow();
+        $table->addCell(2500)->addText('Service Data 3G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // 🔸 Boucle sur les données avec nettoyage
+        foreach ($data3G as $row) {
+            $service = htmlspecialchars(strip_tags((string) ($row['Service Data 3G'] ?? '-')));
+            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+            // Gestion de Conformité si c'est un array
+            $confRaw = $row['Conformité'] ?? '-';
+            if (is_array($confRaw)) {
+                $confRaw = implode(', ', $confRaw); // joint tous les éléments
+            }
+            $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+            $table->addRow();
+            $table->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+            $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+        $section->addTextBreak(2);
+
+        $section->addText(
+            '5.3.1.2 FTP 3G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+        // 🔸 Tableau des résultats de FTP 3G
+        // --------------------------------------------------------------
+        $section->addText(
+            'Tableau des résultats de FTP 3G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Création du tableau
+        $tableFtp3G = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // 🔸 En-têtes du tableau FTP 3G
+        $tableFtp3G->addRow();
+        $tableFtp3G->addCell(2500)->addText('Service Data 3G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp3G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp3G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp3G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp3G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // 🔸 Boucle sur les données FTP 3G (tu peux passer un tableau spécifique $ftp3GData)
+        foreach ($ftp3GData as $row) {
+            $service = htmlspecialchars(strip_tags((string) ($row['Service Data 3G'] ?? '-')));
+            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+            $confRaw = $row['Conformité'] ?? '-';
+            if (is_array($confRaw)) {
+                $confRaw = implode(', ', $confRaw);
+            }
+            $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+            $tableFtp3G->addRow();
+            $tableFtp3G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+            $tableFtp3G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+        // --------------------------------------------------------------
+// 🔹 5.3.2 Services Data 4G
+// --------------------------------------------------------------
+        $section->addText(
+            '5.3.2 Services Data 4G',
+            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+// 🔹 5.3.2.1 HTTP WEB 4G
+// --------------------------------------------------------------
+        $section->addText(
+            '5.3.2.1 HTTP WEB 4G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+// 🔸 Tableau des résultats de HTTP WEB 4G
+// --------------------------------------------------------------
+        $section->addText(
+            'Tableau des résultats de HTTP WEB 4G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Création du tableau
+        $tableHttpWeb4G = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // 🔸 En-têtes du tableau
+        $tableHttpWeb4G->addRow();
+        $tableHttpWeb4G->addCell(2500)->addText('Service Data 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableHttpWeb4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableHttpWeb4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableHttpWeb4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableHttpWeb4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // 🔸 Boucle sur données HTTP WEB 4G lues depuis Excel
+        foreach ($data4G as $row) {
+            $service = htmlspecialchars(strip_tags((string) ($row['HTTP WEB 4G '] ?? '-')));
+            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+            $confRaw = $row['Conformité'] ?? '-';
+            if (is_array($confRaw)) {
+                $confRaw = implode(', ', $confRaw);
+            }
+            $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+            $tableHttpWeb4G->addRow();
+            $tableHttpWeb4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableHttpWeb4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableHttpWeb4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableHttpWeb4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+            $tableHttpWeb4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+        // --------------------------------------------------------------
+// 🔹 5.3.2.2 FTP 4G
+// --------------------------------------------------------------
+        $section->addText(
+            '5.3.2.2 FTP 4G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // --------------------------------------------------------------
+// 🔸 Tableau des résultats de FTP 4G
+// --------------------------------------------------------------
+        $section->addText(
+            'Tableau des résultats de FTP 4G',
+            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        // 🔹 Création du tableau
+        $tableFtp4G = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // 🔸 En-têtes du tableau
+        $tableFtp4G->addRow();
+        $tableFtp4G->addCell(2500)->addText('Service Data 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // 🔸 Boucle sur les vraies données FTP 4G lues depuis Excel
+        foreach ($ftp4GData as $row) {
+            $service = htmlspecialchars(strip_tags((string) ($row['FTP 4G'] ?? '-')));
+            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+            $confRaw = $row['Conformité'] ?? '-';
+            if (is_array($confRaw)) {
+                $confRaw = implode(', ', $confRaw);
+            }
+            $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+            $tableFtp4G->addRow();
+            $tableFtp4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $color = match (strtolower($conf)) {
+                'conforme' => '008000',
+                'non conforme' => 'FF0000',
+                default => '000000'
+            };
+            $tableFtp4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+
+        $this->addFooter($section);
+    }
+
+    /**
+     * RECAPITULATIF KPI
+     */
+    private function pageRecapKpis($phpWord)
+    {
+        // 🔹 Création d'une nouvelle section pour la page 5.4
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+
+        // 🔹 Ajouter logo si nécessaire
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+        $section->addTextBreak(2);
+
+        // 🔹 Titre de la page
+        $section->addText(
+            '5.4 Récapitulatif des KPIs par rapport aux seuils définis',
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(2);
+
+        // 🔹 Création du tableau
+        $table = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        // 🔹 En-têtes du tableau
+        $table->addRow();
+        $table->addCell(1000)->addText('No', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(4000)->addText('Services', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(3000)->addText('Indicateurs', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Valeurs', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2500)->addText('Seuils (2022), ZONE 1 Tcg : Taux de couverture géographique', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // 🔹 Boucle sur les données KPIs (tu peux remplacer $kpisData par tes valeurs réelles)
+        // foreach ($kpisData as $index => $row) {
+        //     $table->addRow();
+        //     $table->addCell(1000)->addText($index + 1, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $table->addCell(4000)->addText(htmlspecialchars(strip_tags($row['Service'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $table->addCell(3000)->addText(htmlspecialchars(strip_tags($row['Indicateur'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $table->addCell(2000)->addText(htmlspecialchars(strip_tags($row['Valeur'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $table->addCell(2500)->addText(htmlspecialchars(strip_tags($row['Seuil'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
+
+        //     // Couleur selon conformité
+        //     $conf = strtolower($row['Conformité'] ?? '-');
+        //     $color = match ($conf) {
+        //         'conforme' => '008000',
+        //         'non conforme' => 'FF0000',
+        //         default => '000000'
+        //     };
+        //     $table->addCell(2000)->addText($row['Conformité'] ?? '-', ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        // }
+
+        $section->addTextBreak(2);
+
         $this->addFooter($section);
     }
 
@@ -1292,6 +1968,7 @@ class ConversionController extends Controller
         }
         $this->addFooter($section);
     }
+
     /**
      * Page conclusion
      */
@@ -1364,4 +2041,7 @@ class ConversionController extends Controller
             ['alignment' => Jc::CENTER]
         );
     }
+
+
+
 }
