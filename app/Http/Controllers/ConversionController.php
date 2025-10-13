@@ -21,6 +21,8 @@ class ConversionController extends Controller
 
     public function upload(Request $request)
     {
+
+        Log::info($request->all());
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
             'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
@@ -559,7 +561,7 @@ class ConversionController extends Controller
             $this->pageIndicateursPerformance($phpWord, $data);
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
-            $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData);
+            $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $imagePaths, $ftp4GData);
             $this->pageRecapKpis($phpWord);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
@@ -1582,6 +1584,7 @@ class ConversionController extends Controller
 
             $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
+        $section->addTextBreak(2);
         // --- Ajout du titre pour l'histogramme ---
         $section->addText(
             "Histogramme du taux de communications réussies (appels réussis)",
@@ -1601,17 +1604,53 @@ class ConversionController extends Controller
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
 
-
+        $section->addTextBreak(2);
         // --- Histogramme du taux de blocage des appels ---
         $section->addText(
             "Histogramme du taux de blocage des appels ",
             ['bold' => true, 'size' => 12],
             ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
         );
-
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_voix_blocage']) && file_exists($imagePaths['histo_voix_blocage'])) {
             $section->addImage($imagePaths['histo_voix_blocage'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+        // --- Histogramme du taux de coupure des appels  ---
+        $section->addText(
+            "Histogramme du taux de coupure des appels  ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_voix_coupure']) && file_exists($imagePaths['histo_voix_coupure'])) {
+            $section->addImage($imagePaths['histo_voix_coupure'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+        $section->addTextBreak(2);
+        // --- Histogramme du taux de coupure MOS  ---
+        $section->addText(
+            "Histogramme du taux de coupure des appels  ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_voix_mos']) && file_exists($imagePaths['histo_voix_mos'])) {
+            $section->addImage($imagePaths['histo_voix_mos'], [
                 'width' => 500,
                 'height' => 300,
                 'wrappingStyle' => 'inline',
@@ -1677,6 +1716,26 @@ class ConversionController extends Controller
 
         $section->addTextBreak(2);
 
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai < 6 s  ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
+            $section->addImage($imagePaths['histo_sms_succes'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
         // Pied de page
         $this->addFooter($section);
     }
@@ -1684,7 +1743,7 @@ class ConversionController extends Controller
     /**
      * RESULTATS DATA
      */
-    private function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData)
+    private function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths)
     {
 
         $section = $phpWord->addSection([
@@ -1783,7 +1842,47 @@ class ConversionController extends Controller
             };
             $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
+
+
         $section->addTextBreak(2);
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de connexions à internet réussies en 3G ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_3g_reussi']) && file_exists($imagePaths['histo_3g_reussi'])) {
+            $section->addImage($imagePaths['histo_3g_reussi'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de connexions à internet échouées en 3G",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_3g_echec']) && file_exists($imagePaths['histo_3g_echec'])) {
+            $section->addImage($imagePaths['histo_3g_echec'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
 
         $section->addText(
             '5.3.1.2 FTP 3G',
@@ -1845,6 +1944,48 @@ class ConversionController extends Controller
         }
 
         $section->addTextBreak(2);
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux d’échec de connexion FTP DL-3G",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_3g_ftp_dl']) && file_exists($imagePaths['histo_3g_ftp_dl'])) {
+            $section->addImage($imagePaths['histo_3g_ftp_dl'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux d’échec de connexion FTP UL-3G ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_3g_ftp_ul']) && file_exists($imagePaths['histo_3g_ftp_ul'])) {
+            $section->addImage($imagePaths['histo_3g_ftp_ul'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+
         // --------------------------------------------------------------
 // 🔹 5.3.2 Services Data 4G
 // --------------------------------------------------------------
@@ -1918,6 +2059,45 @@ class ConversionController extends Controller
         }
 
         $section->addTextBreak(2);
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de connexion à internet échouées en 4G ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_4g_echec']) && file_exists($imagePaths['histo_4g_echec'])) {
+            $section->addImage($imagePaths['histo_4g_echec'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+
+        $section->addTextBreak(2);
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de connexion à internet réussies en 4G",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_4g_reussi']) && file_exists($imagePaths['histo_4g_reussi'])) {
+            $section->addImage($imagePaths['histo_4g_reussi'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
         // --------------------------------------------------------------
 // 🔹 5.3.2.2 FTP 4G
 // --------------------------------------------------------------
@@ -1981,6 +2161,46 @@ class ConversionController extends Controller
         }
 
         $section->addTextBreak(2);
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux d’échec de connexion FTP DL-4G ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_4g_ftp_dl']) && file_exists($imagePaths['histo_4g_ftp_dl'])) {
+            $section->addImage($imagePaths['histo_4g_ftp_dl'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+        $section->addTextBreak(2);
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux d’échec de connexion FTP UL-4G ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_4g_ftp_ul']) && file_exists($imagePaths['histo_4g_ftp_ul'])) {
+            $section->addImage($imagePaths['histo_4g_ftp_ul'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
 
         $this->addFooter($section);
     }

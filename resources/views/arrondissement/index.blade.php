@@ -442,22 +442,137 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Histogramme communications réussies -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux communications réussies</label>
-                            <input type="file" name="histo_voix_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux communications réussies</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-pink-50 hover:border-pink-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-pink-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_voix_reussi" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme blocage appels -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux blocage appels</label>
-                            <input type="file" name="histo_voix_blocage" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux blocage appels</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-pink-50 hover:border-pink-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-pink-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_voix_blocage" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme coupure appels -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux coupure appels</label>
-                            <input type="file" name="histo_voix_coupure" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux coupure appels</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-pink-50 hover:border-pink-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-pink-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_voix_coupure" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme note MOS -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme note moyenne MOS</label>
-                            <input type="file" name="histo_voix_mos" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme note moyenne MOS</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-pink-50 hover:border-pink-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-pink-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_voix_mos" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -479,10 +594,38 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Histogramme SMS -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux succès envoi/réception SMS (< 6s)</label>
-                            <input type="file" name="histo_sms_succes" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux succès envoi/réception SMS (< 6s)</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-teal-50 hover:border-teal-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-teal-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_sms_succes" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -504,22 +647,137 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Histogramme 3G réussi -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions réussies 3G</label>
-                            <input type="file" name="histo_3g_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux connexions réussies 3G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-cyan-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_3g_reussi" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme 3G échoué -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions échouées 3G</label>
-                            <input type="file" name="histo_3g_echec" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux connexions échouées 3G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-cyan-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_3g_echec" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme FTP DL 3G -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP DL-3G</label>
-                            <input type="file" name="histo_3g_ftp_dl" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux échec FTP DL-3G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-cyan-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_3g_ftp_dl" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme FTP UL 3G -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP UL-3G</label>
-                            <input type="file" name="histo_3g_ftp_ul" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux échec FTP UL-3G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-cyan-50 hover:border-cyan-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-cyan-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_3g_ftp_ul" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -541,22 +799,137 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Histogramme 4G échoué -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions échouées 4G</label>
-                            <input type="file" name="histo_4g_echec" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux connexions échouées 4G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-amber-50 hover:border-amber-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-amber-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_4g_echec" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme 4G réussi -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions réussies 4G</label>
-                            <input type="file" name="histo_4g_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux connexions réussies 4G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-amber-50 hover:border-amber-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-amber-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_4g_reussi" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme FTP DL 4G -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP DL-4G</label>
-                            <input type="file" name="histo_4g_ftp_dl" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux échec FTP DL-4G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-amber-50 hover:border-amber-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-amber-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_4g_ftp_dl" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
+
+                        <!-- Histogramme FTP UL 4G -->
                         <div class="group">
-                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP UL-4G</label>
-                            <input type="file" name="histo_4g_ftp_ul" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Histogramme taux échec FTP UL-4G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-amber-50 hover:border-amber-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-amber-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="histo_4g_ftp_ul" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -612,30 +985,6 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-
-<style>
-    .file-input-compact {
-        display: block;
-        width: 100%;
-        padding: 8px 12px;
-        font-size: 13px;
-        color: #374151;
-        background-color: #f9fafb;
-        border: 2px solid #d1d5db;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-    .file-input-compact:hover {
-        background-color: #f3f4f6;
-        border-color: #9ca3af;
-    }
-    .file-input-compact:focus {
-        outline: none;
-        border-color: #6366f1;
-        background-color: #fff;
-    }
-</style>
 
 <script>
     $(document).ready(function () {
@@ -807,6 +1156,7 @@
             }
 
             let formData = new FormData(this);
+            console.log(formData);
 
             // Désactiver bouton et afficher spinner
             $("#submitBtn").prop("disabled", true).addClass("opacity-70 cursor-not-allowed");
