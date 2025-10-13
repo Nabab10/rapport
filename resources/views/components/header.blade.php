@@ -1,4 +1,6 @@
 <header class="border-b border-gray-200 shadow-sm sticky top-0 z-50 backdrop-blur-sm bg-white/95">
+   
+
     <div class="container mx-auto px-4">
         <div class="flex items-center justify-between h-16">
             <!-- Logo à gauche -->
@@ -16,7 +18,7 @@
                     <!-- User Profile Desktop -->
                     <div class="hidden md:flex items-center gap-4">
                         <!-- User Info Card -->
-                        <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2 border border-gray-200">
+                        <div class="flex items-center gap-3 px-4 py-2">
                             <!-- Avatar avec initiales -->
                             <div class="relative">
                                 <div
@@ -40,10 +42,10 @@
                         </div>
 
                         <!-- Logout Button -->
-                        <form method="POST" action="{{ route('logout') }}" class="inline-block">
+                        <form method="POST" action="{{ route('logout') }}" class="inline-block" id="logoutForm">
                             @csrf
                             <button type="submit"
-                                class="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all duration-200">
+                                class="group flex items-center gap-2 px-4 py-2 border-2 border-dashed border-red-500 text-red-600 font-medium hover:bg-red-50 hover:shadow-md transition-all duration-200">
                                 <svg xmlns="http://www.w3.org/2000/svg"
                                     class="h-4 w-4 group-hover:translate-x-0.5 transition-transform" fill="none"
                                     viewBox="0 0 24 24" stroke="currentColor">
@@ -53,6 +55,7 @@
                                 <span class="text-sm">Déconnexion</span>
                             </button>
                         </form>
+                        
                     </div>
                 @endauth
 

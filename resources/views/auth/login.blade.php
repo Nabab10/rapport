@@ -7,7 +7,7 @@
         <!-- Nom de la plateforme en haut -->
         <div class="mb-8 text-center">
             <h1 class="text-4xl font-extrabold bg-gradient-to-r from-orange-500 to-blue-600 bg-clip-text text-transparent ">
-                mission report manager
+                Mission Report Manager
             </h1>
             <p class="text-gray-600 mt-2">Gérez et classez efficacement vos rapports de missions</p>
         </div>
@@ -76,82 +76,73 @@
             });
 
             const form = $("#loginForm");
-            const button = $("#loginButton"); // Bouton de connexion
-            const spinner = $("#buttonSpinner"); // Spinner du bouton
+            const button = $("#loginButton");
+            const spinner = $("#buttonSpinner");
 
-            // --- Gestion des erreurs du backend ---
-            const backendErrors = form.data("errors") || [];
-            const backendSuccess = form.data("success");
-            const backendError = form.data("error");
-
-            backendErrors.forEach(err => {
-                Toastify({
-                    text: err,
-                    backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
-                    duration: 4000
-                }).showToast();
-            });
-
-            if (backendSuccess) {
-                Toastify({
-                    text: backendSuccess,
-                    backgroundColor: "linear-gradient(to right, #00b09b, #96c93d)",
-                    duration: 4000
-                }).showToast();
-            }
-
-            if (backendError) {
-                Toastify({
-                    text: backendError,
-                    backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
-                    duration: 4000
-                }).showToast();
-            }
-
-            // --- Validation frontend et gestion du bouton ---
             form.on("submit", function (e) {
+                e.preventDefault(); // Empêche le rechargement
                 const email = $("#email").val().trim();
                 const password = $("#password").val().trim();
 
-                // Vérification email
-                if (email === "") {
-                    e.preventDefault();
+                // Validation simple
+                if (!email || !password) {
                     Toastify({
-                        text: "L'email est requis",
+                        text: "Veuillez remplir tous les champs",
                         backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
                         duration: 3000
                     }).showToast();
                     return;
                 }
 
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(email)) {
-                    e.preventDefault();
-                    Toastify({
-                        text: "Format de l'email invalide",
-                        backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
-                        duration: 3000
-                    }).showToast();
-                    return;
-                }
-
-                // Vérification mot de passe
-                if (password === "") {
-                    e.preventDefault();
-                    Toastify({
-                        text: "Le mot de passe est requis",
-                        backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
-                        duration: 3000
-                    }).showToast();
-                    return;
-                }
-
-                // Tout est ok => désactiver le bouton et afficher spinner
+                // Désactiver le bouton + spinner
                 button.prop("disabled", true);
                 spinner.removeClass("hidden");
                 button.find(".button-text").text("Connexion...");
+
+                // --- Envoi AJAX ---
+                $.ajax({
+                    url: form.attr("action"),
+                    method: "POST",
+                    data: form.serialize(),
+                    dataType: "json",
+                    success: function (response) {
+                        if (response.success) {
+                            Toastify({
+                                text: response.message,
+                                backgroundColor: "linear-gradient(to right, #00b09b, #96c93d)",
+                                duration: 2500
+                            }).showToast();
+
+                            // Redirection après petit délai
+                            setTimeout(() => {
+                                window.location.href = "{{ route('dashbord') }}";
+                            }, 2500);
+                        } else {
+                            Toastify({
+                                text: response.message,
+                                backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
+                                duration: 3000
+                            }).showToast();
+                        }
+                    },
+                    error: function (xhr) {
+                        const message = xhr.responseJSON?.message || "Erreur serveur";
+                        Toastify({
+                            text: message,
+                            backgroundColor: "linear-gradient(to right, #ff416c, #ff4b2b)",
+                            duration: 3000
+                        }).showToast();
+                    },
+                    complete: function () {
+                        // Réactiver le bouton et cacher le spinner
+                        button.prop("disabled", false);
+                        spinner.addClass("hidden");
+                        button.find(".button-text").text("Se connecter");
+                    }
+                });
             });
         });
     </script>
+
 
 @endsection

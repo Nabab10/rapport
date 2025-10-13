@@ -12,14 +12,15 @@
                     <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
                 </div>
                 <a href="#" download
-                    class="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-medium hover:shadow-lg hover:scale-105 transition-all duration-200">
+                    class="flex items-center gap-2 px-5 py-2.5 border-2 border-dashed border-orange-500 text-orange-600  font-medium hover:bg-orange-50 hover:shadow-md hover:scale-105 transition-all duration-200">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                         class="w-5 h-5">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
                     </svg>
-                    Télécharger l'exemple
+                    Exemplaire
                 </a>
+
             </div>
         </div>
 
@@ -50,8 +51,9 @@
                         <div class="group">
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Cartographie de la zone</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-blue-50 hover:border-blue-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-blue-50 hover:border-blue-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-blue-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -60,8 +62,21 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="cartographie_zone" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
 
@@ -70,8 +85,9 @@
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Cartographie avec points
                                 statiques</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-blue-50 hover:border-blue-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-blue-50 hover:border-blue-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-blue-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -80,8 +96,21 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="cartographie_points" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
                     </div>
@@ -110,8 +139,9 @@
                         <div class="group">
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Niveau du champ 2G</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-emerald-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -120,17 +150,32 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="niveau_champ_2g" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
+
 
                         <!-- 3G -->
                         <div class="group">
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Niveau du champ 3G</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-emerald-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -139,8 +184,21 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="niveau_champ_3g" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
 
@@ -148,8 +206,9 @@
                         <div class="group">
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Niveau du champ 4G</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-emerald-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -158,8 +217,21 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="niveau_champ_4g" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
 
@@ -168,8 +240,9 @@
                             <label class="block mb-3 text-sm font-semibold text-gray-700">Niveau du champ 4G (800
                                 MHz)</label>
                             <label
-                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md">
-                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
                                     <svg class="w-12 h-12 text-gray-400 group-hover:text-emerald-500 transition-colors"
                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -178,8 +251,21 @@
                                     <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
                                     <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
                                 </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
                                 <input type="file" name="niveau_champ_4g_800" accept="image/png, image/jpeg, image/jpg"
-                                    class="hidden" />
+                                    class="hidden file-input" />
                             </label>
                         </div>
                     </div>
@@ -188,7 +274,161 @@
                 <!-- Divider -->
                 <div class="border-t border-gray-200"></div>
 
-                <!-- Section 3: Fichier Excel -->
+                <!-- Section 3: Graphiques -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-600" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Graphiques</h2>
+                            <p class="text-sm text-gray-500">Téléchargez les graphiques pour chaque technologie</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Graphique 2G -->
+                        <div class="group">
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Graphique 2G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-indigo-50 hover:border-indigo-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-indigo-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="graphique_2g" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
+                        </div>
+
+                        <!-- Graphique 3G -->
+                        <div class="group">
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Graphique 3G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-indigo-50 hover:border-indigo-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-indigo-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="graphique_3g" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
+                        </div>
+
+                        <!-- Graphique 4G -->
+                        <div class="group">
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Graphique 4G</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-indigo-50 hover:border-indigo-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-indigo-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="graphique_4g" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
+                        </div>
+
+                        <!-- Graphique 4G 800MHz -->
+                        <div class="group">
+                            <label class="block mb-3 text-sm font-semibold text-gray-700">Graphique 4G (800 MHz)</label>
+                            <label
+                                class="relative flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-indigo-50 hover:border-indigo-400 transition-all duration-200 group-hover:shadow-md overflow-hidden">
+                                <div
+                                    class="upload-placeholder flex flex-col items-center justify-center pt-5 pb-6 transition-opacity duration-300">
+                                    <svg class="w-12 h-12 text-gray-400 group-hover:text-indigo-500 transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600 font-medium">Cliquez pour choisir</p>
+                                    <p class="text-xs text-gray-500 mt-1">PNG, JPG (MAX. 10MB)</p>
+                                </div>
+                                <img
+                                    class="image-preview absolute inset-0 w-full h-full object-cover opacity-0 pointer-events-none transition-opacity duration-300" />
+                                <div
+                                    class="file-name-display absolute bottom-0 left-0 right-0 bg-white bg-opacity-95 px-3 py-2 opacity-0 pointer-events-none transition-opacity duration-300">
+                                    <p class="text-gray-800 text-xs font-medium truncate flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        <span class="file-name-text"></span>
+                                    </p>
+                                </div>
+                                <input type="file" name="graphique_4g_800" accept="image/png, image/jpeg, image/jpg"
+                                    class="hidden file-input" />
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section 4: Fichier Excel -->
                 <div>
                     <div class="flex items-center gap-3 mb-6">
                         <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -206,25 +446,27 @@
 
                     <div class="relative">
                         <input type="file" name="excel_file" accept=".xls,.xlsx" id="excelInput"
-                            class="block w-full text-sm text-gray-700 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 file:cursor-pointer cursor-pointer border-2 border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 transition-all duration-200">
+                            class="block w-[720px] text-sm text-gray-700 file:mr-4 file:py-5 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 file:cursor-pointer cursor-pointer border-2 border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 transition-all duration-200">
                     </div>
                 </div>
 
                 <!-- Submit Button -->
                 <div class="pt-4">
                     <button type="submit" id="submitBtn"
-                        class="w-[300px] px-6 py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-semibold text-lg  transition-all duration-200 flex items-center justify-center gap-3 group">
-                        
-                        <span id="btnText">Générer le rapport</span>
-                        <svg id="btnSpinner" class="hidden w-6 h-6 text-white animate-spin"
+                        class="w-[200px] px-6 py-3 border-2 border-dashed border-orange-500 text-orange-600 rounded-xl font-semibold text-lg transition-all duration-200 flex items-center justify-center gap-3 group hover:bg-orange-50 hover:shadow-md hover:scale-105">
+
+                        <span id="btnText">Générer</span>
+
+                        <svg id="btnSpinner" class="hidden w-6 h-6 text-orange-500 animate-spin"
                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                stroke-width="4"></circle>
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                            </circle>
                             <path class="opacity-75" fill="currentColor"
                                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
                             </path>
                         </svg>
                     </button>
+
                 </div>
             </form>
         </div>
@@ -237,10 +479,32 @@
 
 <script>
     $(document).ready(function () {
-        // Afficher le nom du fichier choisi
-        $("input[type='file']").on("change", function () {
-            const fileName = this.files[0] ? this.files[0].name : "Cliquez pour choisir une image";
-            $(this).closest("label").find("span").text(fileName);
+        // Aperçu des images sélectionnées
+        $(".file-input").on("change", function () {
+            const file = this.files[0];
+            const $label = $(this).closest("label");
+            const $placeholder = $label.find(".upload-placeholder");
+            const $preview = $label.find(".image-preview");
+            const $fileNameDisplay = $label.find(".file-name-display");
+            const $fileNameText = $label.find(".file-name-text");
+
+            if (file && file.type.startsWith("image/")) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    $preview.attr("src", e.target.result).removeClass("opacity-0").addClass("opacity-100");
+                    $fileNameText.text(file.name);
+                    $fileNameDisplay.removeClass("opacity-0").addClass("opacity-100");
+                    $placeholder.addClass("opacity-0").removeClass("opacity-100");
+                    $label.removeClass("border-gray-300").addClass("border-green-500 bg-green-50");
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Afficher le nom du fichier Excel
+        $("#excelInput").on("change", function () {
+            const fileName = this.files[0] ? this.files[0].name : "Aucun fichier sélectionné";
+            console.log("Fichier Excel sélectionné:", fileName);
         });
 
         $("form").on("submit", function (e) {
@@ -253,6 +517,10 @@
             const champ3g = $("input[name='niveau_champ_3g']")[0].files[0];
             const champ4g = $("input[name='niveau_champ_4g']")[0].files[0];
             const champ4g800 = $("input[name='niveau_champ_4g_800']")[0].files[0];
+            const graphique2g = $("input[name='graphique_2g']")[0].files[0];
+            const graphique3g = $("input[name='graphique_3g']")[0].files[0];
+            const graphique4g = $("input[name='graphique_4g']")[0].files[0];
+            const graphique4g800 = $("input[name='graphique_4g_800']")[0].files[0];
             const excelFile = $("input[name='excel_file']")[0].files[0];
 
             // Vérifications
@@ -278,6 +546,22 @@
             }
             if (!champ4g800) {
                 showError("Veuillez sélectionner l'image du niveau de champ 4G (800 MHz) !");
+                return;
+            }
+            if (!graphique2g) {
+                showError("Veuillez sélectionner le graphique 2G !");
+                return;
+            }
+            if (!graphique3g) {
+                showError("Veuillez sélectionner le graphique 3G !");
+                return;
+            }
+            if (!graphique4g) {
+                showError("Veuillez sélectionner le graphique 4G !");
+                return;
+            }
+            if (!graphique4g800) {
+                showError("Veuillez sélectionner le graphique 4G (800 MHz) !");
                 return;
             }
             if (!excelFile) {

@@ -29,6 +29,11 @@ class ConversionController extends Controller
             'niveau_champ_3g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
             'niveau_champ_4g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
             'niveau_champ_4g_800' => 'required|image|mimes:jpg,jpeg,png|max:10240',
+
+            "graphique_2g" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "graphique_3g" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "graphique_4g" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "graphique_4g_800" => "required|image|mimes:jpg,jpeg,png|max:10240",
         ], [
             'excel_file.required' => 'Le fichier Excel est requis.',
             'excel_file.file' => 'Le fichier Excel doit être un fichier valide.',
@@ -64,6 +69,26 @@ class ConversionController extends Controller
             'niveau_champ_4g_800.max' => 'Le niveau de champ 4G (800 MHz) ne doit pas dépasser 10 Mo.',
             'niveau_champ_4g_800.required' => "L'image du niveau de champ 4G (800 MHz) est obligatoire.",
 
+            'graphique_2g.image' => 'Le graphique 2G doit être une image.',
+            'graphique_2g.mimes' => 'Le graphique 2G doit être au format JPG, JPEG ou PNG.',
+            'graphique_2g.max' => 'Le graphique 2G ne doit pas dépasser 10 Mo.',
+            'graphique_2g.required' => "L'image du graphique 2G est obligatoire.",
+
+            'graphique_3g.image' => 'Le graphique 3G doit être une image.',
+            'graphique_3g.mimes' => 'Le graphique 3G doit être au format JPG, JPEG ou PNG.',
+            'graphique_3g.max' => 'Le graphique 3G ne doit pas dépasser 10 Mo.',
+            'graphique_3g.required' => "L'image du graphique 3G est obligatoire.",
+
+            'graphique_4g.image' => 'Le graphique 4G doit être une image.',
+            'graphique_4g.mimes' => 'Le graphique 4G doit être au format JPG, JPEG ou PNG.',
+            'graphique_4g.max' => 'Le graphique 4G ne doit pas dépasser 10 Mo.',
+            'graphique_4g.required' => "L'image du graphique 4G est obligatoire.",
+
+            'graphique_4g_800.image' => 'Le graphique 4G (800 MHz) doit être une image.',
+            'graphique_4g_800.mimes' => 'Le graphique 4G (800 MHz) doit être au format JPG, JPEG ou PNG.',
+            'graphique_4g_800.max' => 'Le graphique 4G (800 MHz) ne doit pas dépasser 10 Mo.',
+            'graphique_4g_800.required' => "L'image du graphique 4G (800 MHz) est obligatoire.",
+
         ]);
 
         $imagePaths = [];
@@ -93,6 +118,22 @@ class ConversionController extends Controller
             if ($request->hasFile('niveau_champ_4g_800')) {
                 $path = $request->file('niveau_champ_4g_800')->store('images', 'public');
                 $imagePaths['niveau_champ_4g_800'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('graphique_2g')) {
+                $path = $request->file('graphique_2g')->store('images', 'public');
+                $imagePaths['graphique_2g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('graphique_3g')) {
+                $path = $request->file('graphique_3g')->store('images', 'public');
+                $imagePaths['graphique_3g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('graphique_4g')) {
+                $path = $request->file('graphique_4g')->store('images', 'public');
+                $imagePaths['graphique_4g'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('graphique_4g_800')) {
+                $path = $request->file('graphique_4g_800')->store('images', 'public');
+                $imagePaths['graphique_4g_800'] = storage_path('app/public/' . $path);
             }
 
             // Lecture du fichier Excel
@@ -203,7 +244,15 @@ class ConversionController extends Controller
                 for ($r = $startRow + 1; $r <= $highestRow; $r++) {
                     $service = trim((string) $sheet->getCell("A$r")->getValue());
                     $nbKpisArcep = trim((string) $sheet->getCell("B$r")->getValue());
-                    $nbKpisConformes = trim((string) $sheet->getCell("C$r")->getValue());
+
+                    // Pour 'Nombre de KPIs conformes', on récupère la dernière valeur connue si c'est une formule
+                    $cellConformes = $sheet->getCell("C$r");
+                    if ($cellConformes->isFormula()) {
+                        $nbKpisConformes = $cellConformes->getOldCalculatedValue(); // valeur directe sans la formule
+                    } else {
+                        $nbKpisConformes = trim((string) $cellConformes->getValue());
+                    }
+
                     $recommandations = trim((string) $sheet->getCell("D$r")->getValue());
 
                     // Arrêt si service vide = fin du tableau
@@ -220,6 +269,18 @@ class ConversionController extends Controller
                 }
             }
 
+
+            // --- Récupération de la conclusion depuis la cellule B212 ---
+            $conclusionText = '';
+            if ($sheet->getCell('B212')) {
+                $conclusionText = trim((string) $sheet->getCell('B212')->getCalculatedValue());
+            }
+
+            // Préparer le tableau pour pageConclusion
+            $conclusionData = [
+                'texte' => $conclusionText
+            ];
+
             // Création du document Word
             $phpWord = new PhpWord;
             $this->pageGarde($phpWord, $data);
@@ -231,6 +292,7 @@ class ConversionController extends Controller
             $this->pageIndicateursPerformance($phpWord, $data);
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageRecommandations($phpWord, $recommandationsData);
+            $this->pageConclusion($phpWord, $conclusionData);
 
             // Génération du nom du fichier
             $client = strtoupper($data['CLIENT'] ?? 'Client');
@@ -850,6 +912,13 @@ class ConversionController extends Controller
             'marginRight' => 500,
         ]);
 
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+
         // Titre
         $section->addText(
             '4.3. Rappel des indicateurs de performance et des seuils',
@@ -857,7 +926,7 @@ class ConversionController extends Controller
             ['alignment' => Jc::LEFT]
         );
 
-        $section->addTextBreak(1);
+        $section->addTextBreak(3);
 
         // Zone choisie
         $zone = strtoupper((string) ($data['TYPE DE ZONE'] ?? ($data['TYPE_DE_ZONE'] ?? 'ZONE 1')));
@@ -1023,10 +1092,7 @@ class ConversionController extends Controller
         }
     }
 
-    /**
-     * Recommendations
-     */
-    private function pageRecommandations($phpWord, $recommandationsData)
+    private function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
         $section = $phpWord->addSection([
             'marginTop' => 1000,
@@ -1034,6 +1100,161 @@ class ConversionController extends Controller
             'marginLeft' => 1200,
             'marginRight' => 1200,
         ]);
+
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+        $section->addTextBreak(2);
+
+        // Titre principal
+        $section->addText(
+            'V. Présentation et analyse des résultats',
+            ['bold' => true, 'size' => 16, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(2);
+
+        // Sous-titre
+        $section->addText(
+            '5.1. Résultats des mesures de couverture',
+            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
+            ['alignment' => Jc::LEFT]
+        );
+        $section->addTextBreak(1);
+
+        $index = 1;
+
+        foreach ($couvertureData as $techno => $data) {
+            // Sous-sous-titre
+            $section->addText(
+                "5.1.$index. Niveau du champ $techno",
+                ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+                ['alignment' => Jc::LEFT]
+            );
+            $section->addTextBreak(1);
+
+            // Texte explicatif
+            $section->addText(
+                '- Carte de couverture avec légende du niveau de signal',
+                ['name' => 'Arial', 'size' => 11, 'bold' => true],
+                ['alignment' => Jc::BOTH]
+            );
+            $section->addTextBreak(1);
+
+            // 🖼️ Image du niveau de champ
+            $imageKey = match ($techno) {
+                '2G' => 'niveau_champ_2g',
+                '3G' => 'niveau_champ_3g',
+                '4G' => 'niveau_champ_4g',
+                '4G (800 MHz)' => 'niveau_champ_4g_800',
+                default => null
+            };
+
+            if ($imageKey && !empty($imagePaths[$imageKey]) && file_exists($imagePaths[$imageKey])) {
+                $section->addImage($imagePaths[$imageKey], [
+                    'width' => 270,
+                    'height' => 250,
+                    'alignment' => Jc::CENTER,
+                ]);
+            }
+
+            $section->addTextBreak(2);
+
+            // 🧮 Titre du tableau
+            $section->addText(
+                "Tableau du taux de couverture $techno",
+                ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+                ['alignment' => Jc::LEFT]
+            );
+            $section->addTextBreak(1);
+
+            // Tableau
+            $table = $section->addTable([
+                'borderSize' => 12,
+                'borderColor' => '000000',
+                'cellMargin' => 80,
+            ]);
+
+            // En-têtes du tableau
+            $table->addRow();
+            $table->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText("Taux de couverture $techno", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+            // Ligne de données
+            $table->addRow();
+            $table->addCell(2500)->addText($data['Niveau de signal'], ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $tauxTexte = is_numeric($data["Taux de couverture $techno"])
+                ? round($data["Taux de couverture $techno"] * 100, 2) . ' %'
+                : $data["Taux de couverture $techno"];
+            $tauxColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
+            $table->addCell(2500)->addText($tauxTexte, ['size' => 10, 'color' => $tauxColor], ['alignment' => Jc::CENTER]);
+
+            $table->addCell(2500)->addText($data['Seuil ARCEP'] ?: '----', ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            $conformiteColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
+            $table->addCell(2500)->addText($data['Conformité'] ?: '----', ['size' => 10, 'color' => $conformiteColor], ['alignment' => Jc::CENTER]);
+
+            $section->addTextBreak(3);
+
+            // 📊 Histogramme du niveau de signal
+            $section->addText(
+                "Histogramme du niveau de signal $techno",
+                ['bold' => true, 'size' => 11, 'name' => 'Arial', 'underline' => 'single'],
+                ['alignment' => Jc::LEFT]
+            );
+            $section->addTextBreak(2);
+
+            $graphiqueKey = match ($techno) {
+                '2G' => 'graphique_2g',
+                '3G' => 'graphique_3g',
+                '4G' => 'graphique_4g',
+                '4G (800 MHz)' => 'graphique_4g_800',
+                default => null
+            };
+
+            if ($graphiqueKey && !empty($imagePaths[$graphiqueKey]) && file_exists($imagePaths[$graphiqueKey])) {
+                $section->addImage($imagePaths[$graphiqueKey], [
+                    'width' => 300,
+                    'height' => 220,
+                    'alignment' => Jc::CENTER,
+                ]);
+            }
+
+            $section->addTextBreak(3);
+
+            $index++;
+        }
+
+        // Pied de page
+        $this->addFooter($section);
+    }
+
+
+    /**
+     * Recommendations
+     */
+    private function pageRecommandations($phpWord, $recommandationsData)
+    {
+
+        $section = $phpWord->addSection([
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+        // Logo
+        $section->addImage(storage_path('app/public/delcom.png'), [
+            'width' => 120,
+            'height' => 60,
+            'alignment' => Jc::LEFT,
+        ]);
+        $section->addTextBreak(2);
 
         // Titre principal
         $section->addText(
@@ -1052,128 +1273,66 @@ class ConversionController extends Controller
 
         // En-têtes
         $table->addRow();
-        $table->addCell(2500)->addText("Services", ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(2500)->addText("Nombre de KPIs ARCEP", ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(2500)->addText("Nombre de KPIs conformes", ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(5000)->addText("Recommandations", ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, ['valign' => 'center'])->addText("Services", ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, ['valign' => 'center'])->addText("Nombre de KPIs ARCEP", ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['valign' => 'center'])->addText("Nombre de KPIs conformes", ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(5000, ['valign' => 'top', 'width' => 5000])->addText("Recommandations", ['bold' => true], ['alignment' => Jc::CENTER]);
 
         // Contenu
         foreach ($recommandationsData as $row) {
             $table->addRow();
-            $table->addCell(2500)->addText($row['service']);
-            $table->addCell(2500)->addText($row['kpis_arcep']);
-            $table->addCell(2500)->addText($row['kpis_conformes']);
-            $table->addCell(5000)->addText($row['recommandations']);
+            $table->addCell(1500)->addText($row['service'], [], ['alignment' => Jc::LEFT]);
+            $table->addCell(1500, ['valign' => 'center'])->addText($row['kpis_arcep'], [], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000, ['valign' => 'center'])->addText($row['kpis_conformes'], [], ['alignment' => Jc::CENTER]);
+            $table->addCell(5000, ['valign' => 'top', 'width' => 5000])->addText(
+                $row['recommandations'],
+                [],
+                ['alignment' => Jc::LEFT, 'spaceAfter' => 0, 'spaceBefore' => 0]
+            );
         }
-
         $this->addFooter($section);
     }
-
-
-    private function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
+    /**
+     * Page conclusion
+     */
+    private function pageConclusion($phpWord, $conclusionData = null)
     {
+        // Création d'une nouvelle section avec marges
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
             'marginLeft' => 1200,
             'marginRight' => 1200,
         ]);
-        // Logo
+
+        // Logo en haut à gauche
         $section->addImage(storage_path('app/public/delcom.png'), [
             'width' => 120,
             'height' => 60,
             'alignment' => Jc::LEFT,
         ]);
+
+        $section->addTextBreak(2);
         // Titre principal
         $section->addText(
-            'V. Présentation et analyse des résultats',
+            'VII. Conclusion',
             ['bold' => true, 'size' => 16, 'name' => 'Arial'],
             ['alignment' => Jc::LEFT]
         );
         $section->addTextBreak(2);
 
-        // Sous-titre
+        // Contenu de la conclusion
+        $texteConclusion = $conclusionData['texte'];
+
+        // Ajout du texte
         $section->addText(
-            '5.1. Résultats des mesures de couverture',
-            ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            $texteConclusion,
+            ['name' => 'Arial', 'size' => 12],
+            ['alignment' => Jc::BOTH, 'spaceAfter' => 200]
         );
-        $section->addTextBreak(1);
 
-        $index = 1;
-        foreach ($couvertureData as $techno => $data) {
-            // Sous-sous-titre
-            $section->addText(
-                "5.1.$index. Niveau du champ $techno",
-                ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-                ['alignment' => Jc::LEFT]
-            );
-            $section->addTextBreak(1);
-
-            // Texte explicatif
-            $section->addText(
-                '- Carte de couverture avec légende du niveau de signal',
-                ['name' => 'Arial', 'size' => 11, 'bold' => true],
-                ['alignment' => Jc::BOTH]
-            );
-            $section->addTextBreak(1);
-
-            // Image si dispo
-            $imageKey = match ($techno) {
-                '2G' => 'niveau_champ_2g',
-                '3G' => 'niveau_champ_3g',
-                '4G' => 'niveau_champ_4g',
-                '4G (800 MHz)' => 'niveau_champ_4g_800',
-                default => null
-            };
-            if ($imageKey && !empty($imagePaths[$imageKey]) && file_exists($imagePaths[$imageKey])) {
-                $section->addImage($imagePaths[$imageKey], [
-                    'width' => 270,
-                    'height' => 250,
-                    'alignment' => Jc::CENTER,
-                ]);
-            }
-            $section->addTextBreak(2);
-
-            // Titre du tableau
-            $section->addText(
-                "Tableau du taux de couverture $techno",
-                ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-                ['alignment' => Jc::LEFT]
-            );
-            $section->addTextBreak(1);
-
-            // Création du tableau
-            $table = $section->addTable([
-                'borderSize' => 12,
-                'borderColor' => '000000',
-                'cellMargin' => 80,
-            ]);
-
-            // En-tête
-            $table->addRow();
-            $table->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2500)->addText("Taux de couverture $techno", ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-
-            // Ligne avec données
-            $table->addRow();
-            $table->addCell(2500)->addText($data['Niveau de signal'], ['size' => 10], ['alignment' => Jc::CENTER]);
-
-            $tauxTexte = is_numeric($data["Taux de couverture $techno"]) ? round($data["Taux de couverture $techno"] * 100, 2) . ' %' : $data["Taux de couverture $techno"];
-            $tauxColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
-            $table->addCell(2500)->addText($tauxTexte, ['size' => 10, 'color' => $tauxColor], ['alignment' => Jc::CENTER]);
-
-            $table->addCell(2500)->addText($data['Seuil ARCEP'] ?: '----', ['size' => 10], ['alignment' => Jc::CENTER]);
-
-            $conformiteColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
-            $table->addCell(2500)->addText($data['Conformité'] ?: '----', ['size' => 10, 'color' => $conformiteColor], ['alignment' => Jc::CENTER]);
-
-            $section->addTextBreak(3);
-            $index++;
-        }
-
+        $section->addTextBreak(2);
+        // Pied de page
         $this->addFooter($section);
     }
 
