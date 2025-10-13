@@ -428,7 +428,143 @@
                 <!-- Divider -->
                 <div class="border-t border-gray-200"></div>
 
-                <!-- Section 4: Fichier Excel -->
+                <!-- Section 4: Histogrammes Service Voix -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-pink-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Histogrammes Service Voix</h2>
+                            <p class="text-sm text-gray-500">Téléchargez les histogrammes du service voix</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux communications réussies</label>
+                            <input type="file" name="histo_voix_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux blocage appels</label>
+                            <input type="file" name="histo_voix_blocage" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux coupure appels</label>
+                            <input type="file" name="histo_voix_coupure" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme note moyenne MOS</label>
+                            <input type="file" name="histo_voix_mos" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section 5: Histogrammes Service SMS -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Histogrammes Service SMS</h2>
+                            <p class="text-sm text-gray-500">Téléchargez l'histogramme du service SMS</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux succès envoi/réception SMS (< 6s)</label>
+                            <input type="file" name="histo_sms_succes" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section 6: Histogrammes HTTP WEB 3G -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-cyan-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Histogrammes HTTP WEB 3G</h2>
+                            <p class="text-sm text-gray-500">Téléchargez les histogrammes du service Data 3G</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions réussies 3G</label>
+                            <input type="file" name="histo_3g_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions échouées 3G</label>
+                            <input type="file" name="histo_3g_echec" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP DL-3G</label>
+                            <input type="file" name="histo_3g_ftp_dl" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP UL-3G</label>
+                            <input type="file" name="histo_3g_ftp_ul" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section 7: Histogrammes HTTP WEB 4G -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Histogrammes HTTP WEB 4G</h2>
+                            <p class="text-sm text-gray-500">Téléchargez les histogrammes du service Data 4G</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions échouées 4G</label>
+                            <input type="file" name="histo_4g_echec" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux connexions réussies 4G</label>
+                            <input type="file" name="histo_4g_reussi" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP DL-4G</label>
+                            <input type="file" name="histo_4g_ftp_dl" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                        <div class="group">
+                            <label class="block mb-2 text-xs font-semibold text-gray-700">Histogramme taux échec FTP UL-4G</label>
+                            <input type="file" name="histo_4g_ftp_ul" accept="image/png,image/jpeg,image/jpg" required class="file-input-compact" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section 8: Fichier Excel -->
                 <div>
                     <div class="flex items-center gap-3 mb-6">
                         <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -476,6 +612,30 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+
+<style>
+    .file-input-compact {
+        display: block;
+        width: 100%;
+        padding: 8px 12px;
+        font-size: 13px;
+        color: #374151;
+        background-color: #f9fafb;
+        border: 2px solid #d1d5db;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .file-input-compact:hover {
+        background-color: #f3f4f6;
+        border-color: #9ca3af;
+    }
+    .file-input-compact:focus {
+        outline: none;
+        border-color: #6366f1;
+        background-color: #fff;
+    }
+</style>
 
 <script>
     $(document).ready(function () {
@@ -564,6 +724,83 @@
                 showError("Veuillez sélectionner le graphique 4G (800 MHz) !");
                 return;
             }
+
+            // Histogrammes Service Voix
+            const histoVoixReussi = $("input[name='histo_voix_reussi']")[0].files[0];
+            const histoVoixBlocage = $("input[name='histo_voix_blocage']")[0].files[0];
+            const histoVoixCoupure = $("input[name='histo_voix_coupure']")[0].files[0];
+            const histoVoixMos = $("input[name='histo_voix_mos']")[0].files[0];
+
+            if (!histoVoixReussi) {
+                showError("Veuillez sélectionner l'histogramme des communications réussies !");
+                return;
+            }
+            if (!histoVoixBlocage) {
+                showError("Veuillez sélectionner l'histogramme du taux de blocage !");
+                return;
+            }
+            if (!histoVoixCoupure) {
+                showError("Veuillez sélectionner l'histogramme du taux de coupure !");
+                return;
+            }
+            if (!histoVoixMos) {
+                showError("Veuillez sélectionner l'histogramme de la note MOS !");
+                return;
+            }
+
+            // Histogramme Service SMS
+            const histoSmsSucces = $("input[name='histo_sms_succes']")[0].files[0];
+            if (!histoSmsSucces) {
+                showError("Veuillez sélectionner l'histogramme du service SMS !");
+                return;
+            }
+
+            // Histogrammes HTTP WEB 3G
+            const histo3gReussi = $("input[name='histo_3g_reussi']")[0].files[0];
+            const histo3gEchec = $("input[name='histo_3g_echec']")[0].files[0];
+            const histo3gFtpDl = $("input[name='histo_3g_ftp_dl']")[0].files[0];
+            const histo3gFtpUl = $("input[name='histo_3g_ftp_ul']")[0].files[0];
+
+            if (!histo3gReussi) {
+                showError("Veuillez sélectionner l'histogramme des connexions réussies 3G !");
+                return;
+            }
+            if (!histo3gEchec) {
+                showError("Veuillez sélectionner l'histogramme des connexions échouées 3G !");
+                return;
+            }
+            if (!histo3gFtpDl) {
+                showError("Veuillez sélectionner l'histogramme FTP DL-3G !");
+                return;
+            }
+            if (!histo3gFtpUl) {
+                showError("Veuillez sélectionner l'histogramme FTP UL-3G !");
+                return;
+            }
+
+            // Histogrammes HTTP WEB 4G
+            const histo4gEchec = $("input[name='histo_4g_echec']")[0].files[0];
+            const histo4gReussi = $("input[name='histo_4g_reussi']")[0].files[0];
+            const histo4gFtpDl = $("input[name='histo_4g_ftp_dl']")[0].files[0];
+            const histo4gFtpUl = $("input[name='histo_4g_ftp_ul']")[0].files[0];
+
+            if (!histo4gEchec) {
+                showError("Veuillez sélectionner l'histogramme des connexions échouées 4G !");
+                return;
+            }
+            if (!histo4gReussi) {
+                showError("Veuillez sélectionner l'histogramme des connexions réussies 4G !");
+                return;
+            }
+            if (!histo4gFtpDl) {
+                showError("Veuillez sélectionner l'histogramme FTP DL-4G !");
+                return;
+            }
+            if (!histo4gFtpUl) {
+                showError("Veuillez sélectionner l'histogramme FTP UL-4G !");
+                return;
+            }
+
             if (!excelFile) {
                 showError("Veuillez sélectionner le fichier Excel !");
                 return;

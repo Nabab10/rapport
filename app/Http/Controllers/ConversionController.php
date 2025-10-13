@@ -35,6 +35,27 @@ class ConversionController extends Controller
             "graphique_3g" => "required|image|mimes:jpg,jpeg,png|max:10240",
             "graphique_4g" => "required|image|mimes:jpg,jpeg,png|max:10240",
             "graphique_4g_800" => "required|image|mimes:jpg,jpeg,png|max:10240",
+
+            // Histogrammes Service Voix
+            "histo_voix_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_voix_blocage" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_voix_coupure" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_voix_mos" => "required|image|mimes:jpg,jpeg,png|max:10240",
+
+            // Histogramme Service SMS
+            "histo_sms_succes" => "required|image|mimes:jpg,jpeg,png|max:10240",
+
+            // Histogrammes HTTP WEB 3G
+            "histo_3g_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_3g_echec" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_3g_ftp_dl" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_3g_ftp_ul" => "required|image|mimes:jpg,jpeg,png|max:10240",
+
+            // Histogrammes HTTP WEB 4G
+            "histo_4g_echec" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_4g_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_4g_ftp_dl" => "required|image|mimes:jpg,jpeg,png|max:10240",
+            "histo_4g_ftp_ul" => "required|image|mimes:jpg,jpeg,png|max:10240",
         ], [
             'excel_file.required' => 'Le fichier Excel est requis.',
             'excel_file.file' => 'Le fichier Excel doit être un fichier valide.',
@@ -90,6 +111,31 @@ class ConversionController extends Controller
             'graphique_4g_800.max' => 'Le graphique 4G (800 MHz) ne doit pas dépasser 10 Mo.',
             'graphique_4g_800.required' => "L'image du graphique 4G (800 MHz) est obligatoire.",
 
+            // Messages pour histogrammes Service Voix
+            'histo_voix_reussi.required' => "L'histogramme des communications réussies est obligatoire.",
+            'histo_voix_reussi.image' => "L'histogramme des communications réussies doit être une image.",
+            'histo_voix_reussi.mimes' => "L'histogramme doit être au format JPG, JPEG ou PNG.",
+            'histo_voix_reussi.max' => "L'histogramme ne doit pas dépasser 10 Mo.",
+
+            'histo_voix_blocage.required' => "L'histogramme du taux de blocage est obligatoire.",
+            'histo_voix_coupure.required' => "L'histogramme du taux de coupure est obligatoire.",
+            'histo_voix_mos.required' => "L'histogramme de la note MOS est obligatoire.",
+
+            // Messages pour histogramme Service SMS
+            'histo_sms_succes.required' => "L'histogramme du service SMS est obligatoire.",
+
+            // Messages pour histogrammes HTTP WEB 3G
+            'histo_3g_reussi.required' => "L'histogramme des connexions réussies 3G est obligatoire.",
+            'histo_3g_echec.required' => "L'histogramme des connexions échouées 3G est obligatoire.",
+            'histo_3g_ftp_dl.required' => "L'histogramme FTP DL-3G est obligatoire.",
+            'histo_3g_ftp_ul.required' => "L'histogramme FTP UL-3G est obligatoire.",
+
+            // Messages pour histogrammes HTTP WEB 4G
+            'histo_4g_echec.required' => "L'histogramme des connexions échouées 4G est obligatoire.",
+            'histo_4g_reussi.required' => "L'histogramme des connexions réussies 4G est obligatoire.",
+            'histo_4g_ftp_dl.required' => "L'histogramme FTP DL-4G est obligatoire.",
+            'histo_4g_ftp_ul.required' => "L'histogramme FTP UL-4G est obligatoire.",
+
         ]);
 
         $imagePaths = [];
@@ -135,6 +181,66 @@ class ConversionController extends Controller
             if ($request->hasFile('graphique_4g_800')) {
                 $path = $request->file('graphique_4g_800')->store('images', 'public');
                 $imagePaths['graphique_4g_800'] = storage_path('app/public/' . $path);
+            }
+
+            // Stockage des histogrammes Service Voix
+            if ($request->hasFile('histo_voix_reussi')) {
+                $path = $request->file('histo_voix_reussi')->store('images', 'public');
+                $imagePaths['histo_voix_reussi'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_voix_blocage')) {
+                $path = $request->file('histo_voix_blocage')->store('images', 'public');
+                $imagePaths['histo_voix_blocage'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_voix_coupure')) {
+                $path = $request->file('histo_voix_coupure')->store('images', 'public');
+                $imagePaths['histo_voix_coupure'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_voix_mos')) {
+                $path = $request->file('histo_voix_mos')->store('images', 'public');
+                $imagePaths['histo_voix_mos'] = storage_path('app/public/' . $path);
+            }
+
+            // Stockage de l'histogramme Service SMS
+            if ($request->hasFile('histo_sms_succes')) {
+                $path = $request->file('histo_sms_succes')->store('images', 'public');
+                $imagePaths['histo_sms_succes'] = storage_path('app/public/' . $path);
+            }
+
+            // Stockage des histogrammes HTTP WEB 3G
+            if ($request->hasFile('histo_3g_reussi')) {
+                $path = $request->file('histo_3g_reussi')->store('images', 'public');
+                $imagePaths['histo_3g_reussi'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_3g_echec')) {
+                $path = $request->file('histo_3g_echec')->store('images', 'public');
+                $imagePaths['histo_3g_echec'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_3g_ftp_dl')) {
+                $path = $request->file('histo_3g_ftp_dl')->store('images', 'public');
+                $imagePaths['histo_3g_ftp_dl'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_3g_ftp_ul')) {
+                $path = $request->file('histo_3g_ftp_ul')->store('images', 'public');
+                $imagePaths['histo_3g_ftp_ul'] = storage_path('app/public/' . $path);
+            }
+
+            // Stockage des histogrammes HTTP WEB 4G
+            if ($request->hasFile('histo_4g_echec')) {
+                $path = $request->file('histo_4g_echec')->store('images', 'public');
+                $imagePaths['histo_4g_echec'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_4g_reussi')) {
+                $path = $request->file('histo_4g_reussi')->store('images', 'public');
+                $imagePaths['histo_4g_reussi'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_4g_ftp_dl')) {
+                $path = $request->file('histo_4g_ftp_dl')->store('images', 'public');
+                $imagePaths['histo_4g_ftp_dl'] = storage_path('app/public/' . $path);
+            }
+            if ($request->hasFile('histo_4g_ftp_ul')) {
+                $path = $request->file('histo_4g_ftp_ul')->store('images', 'public');
+                $imagePaths['histo_4g_ftp_ul'] = storage_path('app/public/' . $path);
             }
 
             // Lecture du fichier Excel
@@ -452,7 +558,7 @@ class ConversionController extends Controller
             $this->pageDescriptionMilieu($phpWord, $data, $imagePaths);
             $this->pageIndicateursPerformance($phpWord, $data);
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
-            $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData);
+            $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
             $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData);
             $this->pageRecapKpis($phpWord);
             $this->pageRecommandations($phpWord, $recommandationsData);
@@ -1397,9 +1503,8 @@ class ConversionController extends Controller
         $this->addFooter($section);
     }
 
-    private function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData)
+    private function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths)
     {
-
         // Nouvelle section (nouvelle page)
         $section = $phpWord->addSection([
             'marginTop' => 1000,
@@ -1455,8 +1560,6 @@ class ConversionController extends Controller
         $table->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
-
-
         foreach ($voixData as $index => $row) {
             // 🔹 Nettoyage des caractères problématiques
             $service = htmlspecialchars(strip_tags((string) $row['Service Voix']));
@@ -1479,6 +1582,46 @@ class ConversionController extends Controller
 
             $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de communications réussies (appels réussis)",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_voix_reussi']) && file_exists($imagePaths['histo_voix_reussi'])) {
+            $section->addImage($imagePaths['histo_voix_reussi'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+
+        // --- Histogramme du taux de blocage des appels ---
+        $section->addText(
+            "Histogramme du taux de blocage des appels ",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // --- Vérification et insertion de l'image uploadée ---
+        if (!empty($imagePaths['histo_voix_blocage']) && file_exists($imagePaths['histo_voix_blocage'])) {
+            $section->addImage($imagePaths['histo_voix_blocage'], [
+                'width' => 500,
+                'height' => 300,
+                'wrappingStyle' => 'inline',
+                'alignment' => Jc::CENTER,
+            ]);
+        } else {
+            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        }
+
+
         // ======================================================
         // 🔸 5.2.2 Service SMS
         // ======================================================
