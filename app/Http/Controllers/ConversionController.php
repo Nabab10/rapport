@@ -561,8 +561,8 @@ class ConversionController extends Controller
             $this->pageIndicateursPerformance($phpWord, $data);
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
-            $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $imagePaths, $ftp4GData);
-            $this->pageRecapKpis($phpWord);
+            $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths);
+            // $this->pageRecapKpis($phpWord);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
 
@@ -696,19 +696,47 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
+
         $header = $section->addHeader();
-        $header->addPreserveText(
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
             '{PAGE}',
             ['size' => 12, 'name' => 'Calibri'],
             ['alignment' => Jc::RIGHT]
         );
 
-        // Logo en haut à gauche
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
-        ]);
 
         $section->addTextBreak(5);
         // Titre centré avec fond bleu
@@ -758,12 +786,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $section->addTextBreak(3);
 
@@ -873,12 +935,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $section->addTextBreak(4);
 
@@ -955,12 +1051,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $section->addTextBreak(2);
 
@@ -1062,6 +1192,7 @@ class ConversionController extends Controller
 
     private function pageDescriptionMilieu($phpWord, $data, $imagePaths = [])
     {
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -1069,12 +1200,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $section->addTextBreak(2);
 
@@ -1174,31 +1339,54 @@ class ConversionController extends Controller
      */
     private function pageIndicateursPerformance($phpWord, $data)
     {
+        // Nouvelle section
         $section = $phpWord->addSection([
             'orientation' => 'landscape',
             'marginTop' => 1000,
             'marginBottom' => 1000,
-            'marginLeft' => 500,
-            'marginRight' => 500,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
         ]);
+
+        // ===== HEADER =====
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $headerTable->addRow();
 
         // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
-        ]);
+        $cellLogo = $headerTable->addCell(7000, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(storage_path('app/public/delcom.png'), [
+                'width' => 110,
+                'alignment' => Jc::LEFT,
+                'wrappingStyle' => 'inline',
+                'ratio' => true,
+            ]);
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
 
-        // Titre
+        // Pagination
+        $cellPage = $headerTable->addCell(2500, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
+        $cellPage->addPreserveText('{PAGE}', ['size' => 12, 'name' => 'Calibri'], ['alignment' => Jc::RIGHT]);
+
+        $section->addTextBreak(2);
+
+        // ===== TITRE =====
         $section->addText(
             '4.3. Rappel des indicateurs de performance et des seuils',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
             ['alignment' => Jc::LEFT]
         );
 
-        $section->addTextBreak(3);
+        $section->addTextBreak(2);
 
-        // Zone choisie
+        // ===== ZONE =====
         $zone = strtoupper((string) ($data['TYPE DE ZONE'] ?? ($data['TYPE_DE_ZONE'] ?? 'ZONE 1')));
         if (!in_array($zone, ['ZONE 1', 'ZONE 2', 'ZONE 3'])) {
             $zone = 'ZONE 1';
@@ -1212,7 +1400,7 @@ class ConversionController extends Controller
 
         $section->addTextBreak(2);
 
-        // Tableau
+        // ===== TABLEAU =====
         $table = $section->addTable([
             'borderSize' => 12,
             'borderColor' => '000000',
@@ -1222,12 +1410,17 @@ class ConversionController extends Controller
 
         // Ligne d'en-tête
         $table->addRow(500);
-        $table->addCell(800)->addText('N°', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table->addCell(2500)->addText('Services', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table->addCell(4500)->addText('Indicateurs', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table->addCell(4500)->addText('Définition', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table->addCell(3000)->addText('Taux de couverture géographique', ['bold' => true, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $headerStyle = ['bold' => true, 'name' => 'Arial'];
+        $center = ['alignment' => Jc::CENTER];
+        $cellCenter = ['valign' => 'center'];
 
+        $table->addCell(800, $cellCenter)->addText('N°', $headerStyle, $center);
+        $table->addCell(2500, $cellCenter)->addText('Services', $headerStyle, $center);
+        $table->addCell(4500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
+        $table->addCell(4500, $cellCenter)->addText('Définition', $headerStyle, $center);
+        $table->addCell(3000, $cellCenter)->addText('Taux de couverture géographique', $headerStyle, $center);
+
+        // ===== LISTES FIXES =====
         $definitions = [
             'Niveau du signal reçu en 2G',
             'Niveau du signal reçu en 3G',
@@ -1249,6 +1442,7 @@ class ConversionController extends Controller
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink',
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
         ];
+
         $tcg = [
             '> -87 dBm, Tcg ≥ 90%',
             '> -85 dBm, Tcg ≥ 90%',
@@ -1271,64 +1465,45 @@ class ConversionController extends Controller
             '> 2 Mbps',
         ];
 
+
+        // ===== STRUCTURE DES LIGNES =====
         $rowsFixed = [
             ['Couverture Radio 2G', ['RxLev']],
             ['Couverture Radio 3G', ['RSCP']],
             ['Couverture Radio 4G', ['RSRP']],
             [
                 'Voix',
-                [
-                    'Taux de communications réussies',
-                    'Taux de blocage des appels',
-                    'Taux de coupure des appels',
-                    'MOS : Note requise',
-                ]
+                ['Taux de communications réussies', 'Taux de blocage des appels', 'Taux de coupure des appels', 'MOS : Note requise']
             ],
-            [
-                'SMS',
-                [
-                    'Taux de succès d’envoi et de réception des SMS dans un délai < 6 s',
-                ]
-            ],
+            ['SMS', ['Taux de succès d’envoi et de réception des SMS dans un délai < 6 s']],
             [
                 'Service Data 3G HTTP',
-                [
-                    'Taux de connexion réussie à internet',
-                    'Durée moyenne d’établissement d’une connexion internet',
-                    'Taux d’échec de connexion à internet',
-                    'Débit moyen de transmission de données sur internet',
-                ]
+                ['Taux de connexion réussie à internet', 'Durée moyenne d’établissement d’une connexion internet', 'Taux d’échec de connexion à internet', 'Débit moyen de transmission de données sur internet']
             ],
             [
                 'Service Data 3G FTP',
-                [
-                    'Débit de téléchargement de données DL-3G',
-                    'Débit de chargement de données UL-3G',
-                    'Taux d’échec de connexion FTP',
-                ]
+                ['Débit de téléchargement de données DL-3G', 'Débit de chargement de données UL-3G', 'Taux d’échec de connexion FTP']
             ],
             [
                 'Service Data 4G',
-                [
-                    'Taux d’échec de connexion à internet',
-                    'Taux de coupure de connexion internet',
-                    'Débit de téléchargement de données DL-4G',
-                    'Débit de chargement de données UL-4G',
-                ]
+                ['Taux d’échec de connexion à internet', 'Taux de coupure de connexion internet', 'Débit de téléchargement de données DL-4G', 'Débit de chargement de données UL-4G']
             ],
         ];
 
+        // ===== REMPLISSAGE DU TABLEAU =====
         $numero = 1;
         $definitionIndex = 0;
+
         foreach ($rowsFixed as $block) {
             $service = $block[0];
             $indicateurs = $block[1];
+
             // Nombre de lignes pour ce service
             $numIndicateurs = count($indicateurs);
 
             foreach ($indicateurs as $i => $indicateur) {
                 // Échapper les caractères spéciaux
-                $indicateur = str_replace('<', 'moins de', $indicateur);
+                $indicateur = htmlspecialchars(strip_tags(str_replace('<', 'moins de', $indicateur)));
 
                 $row = $table->addRow(500);
 
@@ -1351,19 +1526,38 @@ class ConversionController extends Controller
                 // Indicateurs (pas de fusion)
                 $row->addCell(5500)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
 
-                // Définition
-                $row->addCell(5500)->addText($definitions[$definitionIndex], ['name' => 'Arial', 'size' => 10]);
+                // Définition (avec vérification de l’index)
+                if (isset($definitions[$definitionIndex])) {
+                    $row->addCell(5500)->addText(
+                        htmlspecialchars(strip_tags($definitions[$definitionIndex])),
+                        ['name' => 'Arial', 'size' => 10]
+                    );
+                } else {
+                    $row->addCell(5500)->addText('-', ['name' => 'Arial', 'size' => 10]);
+                }
 
-                // Taux de couverture géographique
-                $row->addCell(2500)->addText($tcg[$definitionIndex], ['name' => 'Arial', 'size' => 10]);
+                // Taux de couverture géographique (même logique)
+                if (isset($tcg[$definitionIndex])) {
+                    $row->addCell(2500)->addText(
+                        htmlspecialchars(strip_tags($tcg[$definitionIndex])),
+                        ['name' => 'Arial', 'size' => 10]
+                    );
+                } else {
+                    $row->addCell(2500)->addText('-', ['name' => 'Arial', 'size' => 10]);
+                }
+
+                // 🔥 Très important : on incrémente l’index ici !
+                $definitionIndex++;
             }
 
             $numero++;
         }
+
     }
 
     private function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -1371,27 +1565,63 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
+
         $section->addTextBreak(2);
 
-        // Titre principal
+
+        // Titre principal avec indentation
         $section->addText(
             'V. Présentation et analyse des résultats',
             ['bold' => true, 'size' => 16, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 200, 'marginLeft' => 500]
         );
         $section->addTextBreak(2);
 
-        // Sous-titre
+        // Sous-titre avec indentation plus importante
         $section->addText(
             '5.1. Résultats des mesures de couverture',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'spaceBefore' => 100, 'spaceAfter' => 100, 'marginLeft' => 1500]
         );
         $section->addTextBreak(1);
 
@@ -1402,7 +1632,7 @@ class ConversionController extends Controller
             $section->addText(
                 "5.1.$index. Niveau du champ $techno",
                 ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-                ['alignment' => Jc::LEFT]
+                ['alignment' => Jc::LEFT, 'spaceBefore' => 50, 'spaceAfter' => 50, 'marginLeft' => 2500]
             );
             $section->addTextBreak(1);
 
@@ -1507,7 +1737,7 @@ class ConversionController extends Controller
 
     private function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths)
     {
-        // Nouvelle section (nouvelle page)
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -1515,12 +1745,47 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 200,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
+
         $section->addTextBreak(2);
 
         // 🔹 Titre principal
@@ -1595,8 +1860,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_voix_reussi']) && file_exists($imagePaths['histo_voix_reussi'])) {
             $section->addImage($imagePaths['histo_voix_reussi'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -1614,8 +1878,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_voix_blocage']) && file_exists($imagePaths['histo_voix_blocage'])) {
             $section->addImage($imagePaths['histo_voix_blocage'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -1633,8 +1896,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_voix_coupure']) && file_exists($imagePaths['histo_voix_coupure'])) {
             $section->addImage($imagePaths['histo_voix_coupure'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -1644,15 +1906,14 @@ class ConversionController extends Controller
         $section->addTextBreak(2);
         // --- Histogramme du taux de coupure MOS  ---
         $section->addText(
-            "Histogramme du taux de coupure des appels  ",
+            "Histogramme de la note moyenne de MOS  ",
             ['bold' => true, 'size' => 12],
             ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
         );
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_voix_mos']) && file_exists($imagePaths['histo_voix_mos'])) {
             $section->addImage($imagePaths['histo_voix_mos'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -1660,6 +1921,7 @@ class ConversionController extends Controller
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
 
+        $section->addTextBreak(3);
 
         // ======================================================
         // 🔸 5.2.2 Service SMS
@@ -1716,26 +1978,23 @@ class ConversionController extends Controller
 
         $section->addTextBreak(2);
 
-
         // --- Ajout du titre pour l'histogramme ---
         $section->addText(
             "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai < 6 s  ",
             ['bold' => true, 'size' => 12],
             ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
         );
-
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
+            Log::info('immage es=xistante');
             $section->addImage($imagePaths['histo_sms_succes'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
         } else {
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
-
         // Pied de page
         $this->addFooter($section);
     }
@@ -1745,7 +2004,8 @@ class ConversionController extends Controller
      */
     private function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths)
     {
-
+        Log::info('fonction appelée');
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -1753,11 +2013,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
         $section->addTextBreak(2);
 
         // --------------------------------------------------------------
@@ -2210,7 +2505,7 @@ class ConversionController extends Controller
      */
     private function pageRecapKpis($phpWord)
     {
-        // 🔹 Création d'une nouvelle section pour la page 5.4
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -2218,12 +2513,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // 🔹 Ajouter logo si nécessaire
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
         $section->addTextBreak(2);
 
         // 🔹 Titre de la page
@@ -2275,24 +2604,62 @@ class ConversionController extends Controller
     }
 
 
+
     /**
      * Recommendations
      */
     private function pageRecommandations($phpWord, $recommandationsData)
     {
 
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
             'marginLeft' => 1200,
             'marginRight' => 1200,
         ]);
-        // Logo
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
+
         $section->addTextBreak(2);
 
         // Titre principal
@@ -2337,7 +2704,7 @@ class ConversionController extends Controller
      */
     private function pageConclusion($phpWord, $conclusionData = null)
     {
-        // Création d'une nouvelle section avec marges
+        // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -2345,12 +2712,46 @@ class ConversionController extends Controller
             'marginRight' => 1200,
         ]);
 
-        // Logo en haut à gauche
-        $section->addImage(storage_path('app/public/delcom.png'), [
-            'width' => 120,
-            'height' => 60,
-            'alignment' => Jc::LEFT,
+
+        $header = $section->addHeader();
+        $headerTable = $header->addTable([
+            'width' => 9500,
+            'unit' => TblWidth::TWIP,
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
         ]);
+        $headerTable->addRow();
+
+        // Cellule gauche : logo
+        $cellLogo = $headerTable->addCell(7000, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        if (file_exists(storage_path('app/public/delcom.png'))) {
+            $cellLogo->addImage(
+                storage_path('app/public/delcom.png'),
+                [
+                    'width' => 110,
+                    'alignment' => Jc::LEFT,
+                    'wrappingStyle' => 'inline',
+                    'ratio' => true,
+                ]
+            );
+        } else {
+            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
+        }
+
+
+        // Cellule droite : pagination
+        $cellPage = $headerTable->addCell(2500, [
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+        ]);
+        $cellPage->addPreserveText(
+            '{PAGE}',
+            ['size' => 12, 'name' => 'Calibri'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $section->addTextBreak(2);
         // Titre principal
@@ -2383,28 +2784,39 @@ class ConversionController extends Controller
     {
         $footer = $section->addFooter();
 
-        // Ligne 1 : adresse
+        // 🔹 Ligne de séparation (bordure au-dessus)
+        $footer->addText(
+            '',
+            [],
+            [
+                'borderTopSize' => 6,     // épaisseur du trait (en 1/8 pt → 6 = 0.75pt)
+                'borderTopColor' => '1F2C56', // couleur du trait (ici bleu foncé)
+                'spaceBefore' => 100,
+                'spaceAfter' => 100,
+            ]
+        );
+
+        // 🔹 Ligne 1 : adresse
         $footer->addText(
             'Ouèdo, Cité Béthel, Villa 24K – Abomey-Calavi / Tél. : (00229) 01 94 69 45 55',
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
             ['alignment' => Jc::CENTER]
         );
 
-        // Ligne 2 : site web + email
+        // 🔹 Ligne 2 : site web + email
         $footer->addText(
             'https://delcomgroup-tech.com / E-mail : infos@delcomgroup-tech.com',
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
             ['alignment' => Jc::CENTER]
         );
 
-        // Ligne 3 : agrément
+        // 🔹 Ligne 3 : agrément
         $footer->addText(
             'AGREMENT N°2022-254/ARCEP/PT/SE/DJPC/DAR/DCT/GU',
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
             ['alignment' => Jc::CENTER]
         );
     }
-
 
 
 }
