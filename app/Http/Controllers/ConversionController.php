@@ -22,7 +22,7 @@ class ConversionController extends Controller
     public function upload(Request $request)
     {
 
-        Log::info($request->all());
+      
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
             'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
@@ -562,7 +562,7 @@ class ConversionController extends Controller
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
             $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths);
-            $this->pageRecapKpis($phpWord);
+            $this->pageRecapKpis($phpWord, $data);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
 
@@ -1443,7 +1443,7 @@ class ConversionController extends Controller
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
         ];
 
-      
+
 
         $tcgZones = [
             'ZONE 1' => [
@@ -1511,13 +1511,13 @@ class ConversionController extends Controller
             ],
         ];
 
-      
-        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1')); 
- 
 
-      
+        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
+
+
+
         $tcg = $tcgZones[$zone];
-      
+
 
 
 
@@ -2567,7 +2567,7 @@ class ConversionController extends Controller
     /**
      * RECAPITULATIF KPI
      */
-    private function pageRecapKpis($phpWord)
+    private function pageRecapKpis($phpWord, $data)
     {
         // Nouvelle section
         $section = $phpWord->addSection([
@@ -2632,33 +2632,88 @@ class ConversionController extends Controller
             'cellMargin' => 80,
         ]);
 
-        // 🔹 En-têtes du tableau
-        $table->addRow();
-        $table->addCell(1000)->addText('No', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $table->addCell(4000)->addText('Services', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $table->addCell(3000)->addText('Indicateurs', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000)->addText('Valeurs', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $table->addCell(2500)->addText('Seuils (2022), ZONE 1 Tcg : Taux de couverture géographique', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // En-tête
+        $table->addRow(500);
+        $headerStyle = ['bold' => true, 'name' => 'Arial'];
+        $center = ['alignment' => Jc::CENTER];
+        $cellCenter = ['valign' => 'center'];
 
-        // 🔹 Boucle sur les données KPIs (tu peux remplacer $kpisData par tes valeurs réelles)
-        // foreach ($kpisData as $index => $row) {
-        //     $table->addRow();
-        //     $table->addCell(1000)->addText($index + 1, ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $table->addCell(4000)->addText(htmlspecialchars(strip_tags($row['Service'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $table->addCell(3000)->addText(htmlspecialchars(strip_tags($row['Indicateur'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $table->addCell(2000)->addText(htmlspecialchars(strip_tags($row['Valeur'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $table->addCell(2500)->addText(htmlspecialchars(strip_tags($row['Seuil'] ?? '-')), ['size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(500, $cellCenter)->addText('N°', $headerStyle, $center);
+        $table->addCell(2000, $cellCenter)->addText('Services', $headerStyle, $center);
+        $table->addCell(3500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
+        $table->addCell(3500, $cellCenter)->addText('Taux de couverture', $headerStyle, $center);
 
-        //     // Couleur selon conformité
-        //     $conf = strtolower($row['Conformité'] ?? '-');
-        //     $color = match ($conf) {
-        //         'conforme' => '008000',
-        //         'non conforme' => 'FF0000',
-        //         default => '000000'
-        //     };
-        //     $table->addCell(2000)->addText($row['Conformité'] ?? '-', ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        // }
+        $tcgZones = ['ZONE 1' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 96%', '< 10 s', '< 3%', '≥ 1 Mbps', '≥ 2 Mbps', '≥ 1 Mbps', '< 3%', '< 3%', '≤ 3%', '> 5 Mbps', '> 2 Mbps',], 'ZONE 2' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 95%', '< 15 s', '< 3%', '≥ 384 kbps', '≥ 384 kbps', '≥ 144 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps',], 'ZONE 3' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 95%', '< 5%', '< 5%', '≥ 2,8', '99%', '≥ 95%', '< 20 s', '< 5%', '≥ 384 kbps', '≥ 384 kbps', '≥ 100 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps',],];
+
+        // ===== Choix dynamique du TCG en fonction de la zone =====
+        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
+        if (!isset($tcgZones[$zone]))
+            $zone = 'ZONE 1';
+        $tcg = $tcgZones[$zone];
+
+        // ===== Données à remplir =====
+        $rowsFixed = [
+            ['Couverture Radio 2G', ['RxLev']],
+            ['Couverture Radio 3G', ['RSCP']],
+            ['Couverture Radio 4G', ['RSRP']],
+            [
+                'Voix',
+                ['Taux de communications réussies', 'Taux de blocage des appels', 'Taux de coupure des appels', 'MOS : Note requise']
+            ],
+            ['SMS', ['Taux de succès d’envoi et de réception des SMS dans un délai < 6 s']],
+            [
+                'Service Data 3G HTTP',
+                ['Taux de connexion réussie à internet', 'Durée moyenne d’établissement d’une connexion internet', 'Taux d’échec de connexion à internet', 'Débit moyen de transmission de données sur internet']
+            ],
+            [
+                'Service Data 3G FTP',
+                ['Débit de téléchargement de données DL-3G', 'Débit de chargement de données UL-3G', 'Taux d’échec de connexion FTP']
+            ],
+            [
+                'Service Data 4G',
+                ['Taux d’échec de connexion à internet', 'Taux de coupure de connexion internet', 'Débit de téléchargement de données DL-4G', 'Débit de chargement de données UL-4G']
+            ],
+        ];
+
+        $numero = 1;
+        $tcgIndex = 0;
+
+        foreach ($rowsFixed as $block) {
+            $service = $block[0];
+            $indicateurs = $block[1];
+
+            foreach ($indicateurs as $i => $indicateur) {
+                $indicateur = htmlspecialchars(strip_tags(str_replace('<', 'moins de', $indicateur)));
+
+                $row = $table->addRow(500);
+
+                // N° avec fusion verticale
+                if ($i === 0) {
+                    $row->addCell(800, ['vMerge' => 'restart'])->addText($numero, ['name' => 'Arial', 'size' => 10], $center);
+                } else {
+                    $row->addCell(800, ['vMerge' => 'continue']);
+                }
+
+                // Service avec fusion verticale
+                if ($i === 0) {
+                    $row->addCell(5000, ['vMerge' => 'restart'])->addText($service, ['name' => 'Arial', 'size' => 10]);
+                } else {
+                    $row->addCell(5000, ['vMerge' => 'continue']);
+                }
+
+                // Indicateur
+                $row->addCell(7000)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
+
+                // Taux de couverture dynamique
+                $tcgValue = $tcg[$tcgIndex] ?? '-';
+                $row->addCell(3000)->addText(htmlspecialchars(strip_tags($tcgValue)), ['name' => 'Arial', 'size' => 10]);
+
+                $tcgIndex++;
+            }
+
+            $numero++;
+        }
+
 
         $section->addTextBreak(2);
 
