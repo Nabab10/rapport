@@ -6,7 +6,6 @@ deploy_master:
   only:
     - master
   before_script:
-    # Lancer l'agent SSH
     - eval $(ssh-agent -s)
     # Ajouter la clé privée stockée dans GitLab CI/CD Variables
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
