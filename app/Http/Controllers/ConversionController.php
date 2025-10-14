@@ -562,7 +562,7 @@ class ConversionController extends Controller
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
             $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths);
-            // $this->pageRecapKpis($phpWord);
+            $this->pageRecapKpis($phpWord);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
 
@@ -976,7 +976,7 @@ class ConversionController extends Controller
             ['alignment' => Jc::RIGHT]
         );
 
-        $section->addTextBreak(4);
+        $section->addTextBreak(3);
 
         // ===========================
         // PARTIE III : DESCRIPTION DU MATÉRIEL
@@ -987,7 +987,7 @@ class ConversionController extends Controller
             ['alignment' => Jc::LEFT]
         );
 
-        $section->addTextBreak(1);
+        $section->addTextBreak(2);
 
         // Style du tableau (plus espacé)
         $tableStyle = [
@@ -1443,27 +1443,82 @@ class ConversionController extends Controller
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
         ];
 
-        $tcg = [
-            '> -87 dBm, Tcg ≥ 90%',
-            '> -85 dBm, Tcg ≥ 90%',
-            '> -90 dBm, Tcg ≥ 90%',
-            '≥ 99%',
-            '< 1%',
-            '< 1%',
-            '≥ 2,8',
-            '99%',
-            '≥ 96%',
-            '< 10 s',
-            '< 3%',
-            '≥ 1 Mbps',
-            '≥ 2 Mbps',
-            '≥ 1 Mbps',
-            '< 3%',
-            '< 3%',
-            '≤ 3%',
-            '> 5 Mbps',
-            '> 2 Mbps',
+      
+
+        $tcgZones = [
+            'ZONE 1' => [
+                '> -87 dBm, Tcg ≥ 90%',
+                '> -85 dBm, Tcg ≥ 90%',
+                '> -90 dBm, Tcg ≥ 90%',
+                '≥ 99%',
+                '< 1%',
+                '< 1%',
+                '≥ 2,8',
+                '99%',
+                '≥ 96%',
+                '< 10 s',
+                '< 3%',
+                '≥ 1 Mbps',
+                '≥ 2 Mbps',
+                '≥ 1 Mbps',
+                '< 3%',
+                '< 3%',
+                '≤ 3%',
+                '> 5 Mbps',
+                '> 2 Mbps',
+            ],
+            'ZONE 2' => [
+                '> -87 dBm, Tcg ≥ 90%',
+                '> -85 dBm, Tcg ≥ 90%',
+                '> -90 dBm, Tcg ≥ 90%',
+                '≥ 99%',
+                '< 1%',
+                '< 1%',
+                '≥ 2,8',
+                '99%',
+                '≥ 95%',
+                '< 15 s',
+                '< 3%',
+                '≥ 384 kbps',
+                '≥ 384 kbps',
+                '≥ 144 kbps',
+                '< 3%',
+                '< 3%',
+                '< 3%',
+                '> 5 Mbps',
+                '> 2 Mbps',
+            ],
+            'ZONE 3' => [
+                '> -87 dBm, Tcg ≥ 90%',
+                '> -85 dBm, Tcg ≥ 90%',
+                '> -90 dBm, Tcg ≥ 90%',
+                '≥ 95%',
+                '< 5%',
+                '< 5%',
+                '≥ 2,8',
+                '99%',
+                '≥ 95%',
+                '< 20 s',
+                '< 5%',
+                '≥ 384 kbps',
+                '≥ 384 kbps',
+                '≥ 100 kbps',
+                '< 3%',
+                '< 3%',
+                '< 3%',
+                '> 5 Mbps',
+                '> 2 Mbps',
+            ],
         ];
+
+      
+        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1')); 
+ 
+
+      
+        $tcg = $tcgZones[$zone];
+      
+
 
 
         // ===== STRUCTURE DES LIGNES =====
@@ -1546,7 +1601,7 @@ class ConversionController extends Controller
                     $row->addCell(2500)->addText('-', ['name' => 'Arial', 'size' => 10]);
                 }
 
-                // 🔥 Très important : on incrémente l’index ici !
+
                 $definitionIndex++;
             }
 
@@ -1609,36 +1664,36 @@ class ConversionController extends Controller
         $section->addTextBreak(2);
 
 
-        // Titre principal avec indentation
+        // Titre principal (Niveau 1) - Pas d'indentation
         $section->addText(
             'V. Présentation et analyse des résultats',
             ['bold' => true, 'size' => 16, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 200, 'marginLeft' => 500]
+            ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 200]
         );
-        $section->addTextBreak(2);
+        $section->addTextBreak(1);
 
-        // Sous-titre avec indentation plus importante
+        // Sous-titre (Niveau 2) - Indentation 360 twips (0.25 pouce)
         $section->addText(
             '5.1. Résultats des mesures de couverture',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'spaceBefore' => 100, 'spaceAfter' => 100, 'marginLeft' => 1500]
+            ['alignment' => Jc::LEFT, 'spaceBefore' => 100, 'spaceAfter' => 100, 'indentation' => ['left' => 360]]
         );
         $section->addTextBreak(1);
 
         $index = 1;
 
         foreach ($couvertureData as $techno => $data) {
-            // Sous-sous-titre
+            // Sous-sous-titre (Niveau 3) - Indentation 720 twips (0.5 pouce)
             $section->addText(
                 "5.1.$index. Niveau du champ $techno",
                 ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-                ['alignment' => Jc::LEFT, 'spaceBefore' => 50, 'spaceAfter' => 50, 'marginLeft' => 2500]
+                ['alignment' => Jc::LEFT, 'spaceBefore' => 50, 'spaceAfter' => 50, 'indentation' => ['left' => 720]]
             );
             $section->addTextBreak(1);
 
             // Texte explicatif
             $section->addText(
-                '- Carte de couverture avec légende du niveau de signal',
+                ' Carte de couverture avec légende du niveau de signal',
                 ['name' => 'Arial', 'size' => 11, 'bold' => true],
                 ['alignment' => Jc::BOTH]
             );
@@ -1764,7 +1819,7 @@ class ConversionController extends Controller
             $cellLogo->addImage(
                 storage_path('app/public/delcom.png'),
                 [
-                    'width' => 200,
+                    'width' => 110,
                     'alignment' => Jc::LEFT,
                     'wrappingStyle' => 'inline',
                     'ratio' => true,
@@ -1788,27 +1843,27 @@ class ConversionController extends Controller
 
         $section->addTextBreak(2);
 
-        // 🔹 Titre principal
+        // Titre principal (Niveau 2) - Indentation 360 twips
         $section->addText(
-            '5.1. Résultats des mesures des services Voix et SMS',
+            '5.2. Résultats des mesures des services Voix et SMS',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 360]]
         );
         $section->addTextBreak(2);
 
-        // 🔹 Sous-titre
+        // Sous-titre (Niveau 3) - Indentation 720 twips
         $section->addText(
             '5.2.1 Service Voix',
             ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
         );
         $section->addTextBreak(1);
 
-        // 🔹 Titre du tableau
+        // Titre du tableau (Niveau 4) - Indentation 1080 twips
         $section->addText(
             'Tableau des résultats du service Voix',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
@@ -1923,31 +1978,30 @@ class ConversionController extends Controller
 
         $section->addTextBreak(3);
 
-        // ======================================================
-        // 🔸 5.2.2 Service SMS
-        // ======================================================
+        // Sous-titre (Niveau 3) - Indentation 720 twips
         $section->addText(
             '5.2.2 Service SMS',
             ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
         );
         $section->addTextBreak(1);
 
+        // Titre du tableau (Niveau 4) - Indentation 1080 twips
         $section->addText(
             'Tableau des résultats du service SMS',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
-        // 🔹 Tableau SMS
+        //   🔹 Tableau SMS
         $tableSms = $section->addTable([
             'borderSize' => 12,
             'borderColor' => '000000',
             'cellMargin' => 80,
         ]);
 
-        // En-têtes
+        //   En-têtes
         $tableSms->addRow();
         $tableSms->addCell(2500)->addText('Service SMS', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableSms->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
@@ -1976,35 +2030,45 @@ class ConversionController extends Controller
             $tableSms->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
 
-        $section->addTextBreak(2);
+        // $section->addTextBreak(2);
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai < 6 s  ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
-            Log::info('immage es=xistante');
-            $section->addImage($imagePaths['histo_sms_succes'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai < 6 s  ",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
+        // // --- Vérification et insertion de l'image uploadée ---
+        // $section->addTextBreak(2);
+
+        // if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
+
+
+        //     $section->addImage(
+        //         $imagePaths['histo_sms_succes'],
+        //         [
+        //             'width' => 200,
+        //             'alignment' => Jc::CENTER,
+        //             'wrappingStyle' => 'inline'
+        //         ]
+        //     );
+        // } else {
+        //     Log::warning('⚠️ Image histogramme SMS introuvable : ' . ($imagePaths['histo_sms_succes'] ?? 'non défini'));
+        //     $section->addText(
+        //         '(Histogramme SMS non disponible)',
+        //         ['italic' => true, 'color' => '808080', 'size' => 10],
+        //         ['alignment' => Jc::CENTER]
+        //     );
+        // }
         // Pied de page
         $this->addFooter($section);
     }
-
     /**
      * RESULTATS DATA
      */
     private function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths)
     {
-        Log::info('fonction appelée');
+
         // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
@@ -2023,7 +2087,7 @@ class ConversionController extends Controller
         ]);
         $headerTable->addRow();
 
-        // Cellule gauche : logo
+
         $cellLogo = $headerTable->addCell(7000, [
             'borderSize' => 0,
             'borderColor' => 'FFFFFF',
@@ -2055,43 +2119,35 @@ class ConversionController extends Controller
         );
         $section->addTextBreak(2);
 
-        // --------------------------------------------------------------
-        // 🔸 5.3 Résultats des mesures du service Data
-        // --------------------------------------------------------------
+        // Titre principal (Niveau 2) - Indentation 360 twips
         $section->addText(
             '5.3. Résultats des mesures du service Data',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 360]]
         );
         $section->addTextBreak(2);
 
-        // --------------------------------------------------------------
-        // 🔹 5.3.1 Services Data 3G
-        // --------------------------------------------------------------
+        // Sous-titre (Niveau 3) - Indentation 720 twips
         $section->addText(
             '5.3.1 Services Data 3G',
             ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
         );
         $section->addTextBreak(1);
 
-        // --------------------------------------------------------------
-        // 🔹 5.3.1.1 HTTP WEB 3G
-        // --------------------------------------------------------------
+        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
         $section->addText(
             '5.3.1.1 HTTP WEB 3G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
-        // --------------------------------------------------------------
-        // 🔸 Tableau des résultats de HTTP WEB 3G
-        // --------------------------------------------------------------
+        // Titre du tableau (Niveau 5) - Indentation 1440 twips
         $section->addText(
             'Tableau des résultats de HTTP WEB 3G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
         );
         $section->addTextBreak(1);
 
@@ -2104,41 +2160,50 @@ class ConversionController extends Controller
 
         // 🔸 En-têtes
         $table->addRow();
-        $table->addCell(2500)->addText('Service Data 3G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table->addCell(2500)->addText('HTTP WEB 3G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
-        // 🔸 Boucle sur les données avec nettoyage
+
         foreach ($data3G as $row) {
-            $service = htmlspecialchars(strip_tags((string) ($row['Service Data 3G'] ?? '-')));
+
+            $serviceKey = null;
+            foreach ($row as $key => $value) {
+                if (stripos($key, '3G') !== false) {
+                    $serviceKey = $key;
+                    break;
+                }
+            }
+
+            $service = htmlspecialchars(strip_tags((string) ($row[$serviceKey] ?? '-')));
             $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
             $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
             $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
 
-            // Gestion de Conformité si c'est un array
+            // Gestion conformité (array ou string)
             $confRaw = $row['Conformité'] ?? '-';
             if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw); // joint tous les éléments
+                $confRaw = implode(', ', $confRaw);
             }
             $conf = htmlspecialchars(strip_tags((string) $confRaw));
 
-            $table->addRow();
-            $table->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-
+            // Couleur
             $color = match (strtolower($conf)) {
                 'conforme' => '008000',
                 'non conforme' => 'FF0000',
                 default => '000000'
             };
+
+            // Ajout de la ligne dans le tableau
+            $table->addRow();
+            $table->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
             $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
-
-
         $section->addTextBreak(2);
         // --- Ajout du titre pour l'histogramme ---
         $section->addText(
@@ -2150,8 +2215,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_3g_reussi']) && file_exists($imagePaths['histo_3g_reussi'])) {
             $section->addImage($imagePaths['histo_3g_reussi'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2170,8 +2234,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_3g_echec']) && file_exists($imagePaths['histo_3g_echec'])) {
             $section->addImage($imagePaths['histo_3g_echec'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2179,20 +2242,22 @@ class ConversionController extends Controller
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
 
+        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
         $section->addText(
             '5.3.1.2 FTP 3G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
         // --------------------------------------------------------------
         // 🔸 Tableau des résultats de FTP 3G
         // --------------------------------------------------------------
+        // Titre du tableau (Niveau 5) - Indentation 1440 twips
         $section->addText(
             'Tableau des résultats de FTP 3G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
         );
         $section->addTextBreak(1);
 
@@ -2205,18 +2270,28 @@ class ConversionController extends Controller
 
         // 🔸 En-têtes du tableau FTP 3G
         $tableFtp3G->addRow();
-        $tableFtp3G->addCell(2500)->addText('Service Data 3G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp3G->addCell(2500)->addText('FTP 3G ', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp3G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp3G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp3G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp3G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
-        // 🔸 Boucle sur les données FTP 3G (tu peux passer un tableau spécifique $ftp3GData)
+
         foreach ($ftp3GData as $row) {
-            $service = htmlspecialchars(strip_tags((string) ($row['Service Data 3G'] ?? '-')));
+
+            $serviceKey = null;
+            foreach ($row as $key => $value) {
+                if (stripos($key, 'ftp') !== false && stripos($key, '3g') !== false) {
+                    $serviceKey = $key;
+                    break;
+                }
+            }
+
+            $service = htmlspecialchars(strip_tags((string) ($row[$serviceKey] ?? '-')));
             $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
             $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
             $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
 
             $confRaw = $row['Conformité'] ?? '-';
             if (is_array($confRaw)) {
@@ -2224,19 +2299,21 @@ class ConversionController extends Controller
             }
             $conf = htmlspecialchars(strip_tags((string) $confRaw));
 
-            $tableFtp3G->addRow();
-            $tableFtp3G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-
             $color = match (strtolower($conf)) {
                 'conforme' => '008000',
                 'non conforme' => 'FF0000',
                 default => '000000'
             };
+
+
+            $tableFtp3G->addRow();
+            $tableFtp3G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp3G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
             $tableFtp3G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
+
 
         $section->addTextBreak(2);
 
@@ -2250,8 +2327,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_3g_ftp_dl']) && file_exists($imagePaths['histo_3g_ftp_dl'])) {
             $section->addImage($imagePaths['histo_3g_ftp_dl'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2271,8 +2347,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_3g_ftp_ul']) && file_exists($imagePaths['histo_3g_ftp_ul'])) {
             $section->addImage($imagePaths['histo_3g_ftp_ul'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2280,34 +2355,28 @@ class ConversionController extends Controller
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
 
-
-        // --------------------------------------------------------------
-// 🔹 5.3.2 Services Data 4G
-// --------------------------------------------------------------
+        $section->addTextBreak(2);
+        // Sous-titre (Niveau 3) - Indentation 720 twips
         $section->addText(
             '5.3.2 Services Data 4G',
             ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
         );
         $section->addTextBreak(1);
 
-        // --------------------------------------------------------------
-// 🔹 5.3.2.1 HTTP WEB 4G
-// --------------------------------------------------------------
+        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
         $section->addText(
             '5.3.2.1 HTTP WEB 4G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
-        // --------------------------------------------------------------
-// 🔸 Tableau des résultats de HTTP WEB 4G
-// --------------------------------------------------------------
+        // Titre du tableau (Niveau 5) - Indentation 1440 twips
         $section->addText(
             'Tableau des résultats de HTTP WEB 4G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
         );
         $section->addTextBreak(1);
 
@@ -2320,7 +2389,7 @@ class ConversionController extends Controller
 
         // 🔸 En-têtes du tableau
         $tableHttpWeb4G->addRow();
-        $tableHttpWeb4G->addCell(2500)->addText('Service Data 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableHttpWeb4G->addCell(2500)->addText('HTTP WEB 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableHttpWeb4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableHttpWeb4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableHttpWeb4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
@@ -2364,8 +2433,7 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_4g_echec']) && file_exists($imagePaths['histo_4g_echec'])) {
             $section->addImage($imagePaths['histo_4g_echec'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2385,31 +2453,27 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_4g_reussi']) && file_exists($imagePaths['histo_4g_reussi'])) {
             $section->addImage($imagePaths['histo_4g_reussi'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
         } else {
             $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
-        // --------------------------------------------------------------
-// 🔹 5.3.2.2 FTP 4G
-// --------------------------------------------------------------
+        $section->addTextBreak(2);
+        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
         $section->addText(
             '5.3.2.2 FTP 4G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
         $section->addTextBreak(1);
 
-        // --------------------------------------------------------------
-// 🔸 Tableau des résultats de FTP 4G
-// --------------------------------------------------------------
+        // Titre du tableau (Niveau 5) - Indentation 1440 twips
         $section->addText(
             'Tableau des résultats de FTP 4G',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT]
+            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
         );
         $section->addTextBreak(1);
 
@@ -2422,7 +2486,7 @@ class ConversionController extends Controller
 
         // 🔸 En-têtes du tableau
         $tableFtp4G->addRow();
-        $tableFtp4G->addCell(2500)->addText('Service Data 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $tableFtp4G->addCell(2500)->addText('FTP 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
@@ -2467,8 +2531,8 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_4g_ftp_dl']) && file_exists($imagePaths['histo_4g_ftp_dl'])) {
             $section->addImage($imagePaths['histo_4g_ftp_dl'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
+
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2488,8 +2552,8 @@ class ConversionController extends Controller
         // --- Vérification et insertion de l'image uploadée ---
         if (!empty($imagePaths['histo_4g_ftp_ul']) && file_exists($imagePaths['histo_4g_ftp_ul'])) {
             $section->addImage($imagePaths['histo_4g_ftp_ul'], [
-                'width' => 500,
-                'height' => 300,
+                'width' => 200,
+
                 'wrappingStyle' => 'inline',
                 'alignment' => Jc::CENTER,
             ]);
@@ -2541,8 +2605,6 @@ class ConversionController extends Controller
         } else {
             $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
         }
-
-
         // Cellule droite : pagination
         $cellPage = $headerTable->addCell(2500, [
             'borderSize' => 0,
@@ -2602,8 +2664,6 @@ class ConversionController extends Controller
 
         $this->addFooter($section);
     }
-
-
 
     /**
      * Recommendations
