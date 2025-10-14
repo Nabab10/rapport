@@ -5,12 +5,14 @@ deploy_master:
   stage: deploy
   only:
     - master
- before_script:
-  - eval $(ssh-agent -s)
-  - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-  - mkdir -p ~/.ssh
-  - chmod 700 ~/.ssh
-  - ssh-keyscan -H 13.60.162.235 >> ~/.ssh/known_hosts
+  before_script:
+    # Lancer l'agent SSH
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H 13.60.162.235 >> ~/.ssh/known_hosts
+
   script:
     - echo "🚀 Déploiement en cours sur le serveur..."
     - |
