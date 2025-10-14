@@ -5,15 +5,12 @@ deploy_master:
   stage: deploy
   only:
     - master
-  before_script:
-    - eval $(ssh-agent -s)
-    # Ajouter la clé privée stockée dans GitLab CI/CD Variables
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    # Créer le dossier ssh
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    # Désactiver la vérification stricte de l'hôte
-    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+ before_script:
+  - eval $(ssh-agent -s)
+  - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+  - mkdir -p ~/.ssh
+  - chmod 700 ~/.ssh
+  - ssh-keyscan -H 13.60.162.235 >> ~/.ssh/known_hosts
   script:
     - echo "🚀 Déploiement en cours sur le serveur..."
     - |
