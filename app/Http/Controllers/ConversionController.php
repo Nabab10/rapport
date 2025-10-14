@@ -22,7 +22,7 @@ class ConversionController extends Controller
     public function upload(Request $request)
     {
 
-      
+        dd($request->all());
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
             'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
