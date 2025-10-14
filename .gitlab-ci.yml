@@ -6,7 +6,6 @@ deploy_master:
   only:
     - master
   before_script:
-    # Lancer l'agent SSH
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
@@ -18,7 +17,6 @@ deploy_master:
     - |
       ssh ubuntu@13.60.162.235 "
         cd /var/www/conversion && \
-        # 🔑 Fix des permissions avant le reset git
         sudo chown -R ubuntu:www-data storage bootstrap/cache && \
         sudo chmod -R 775 storage bootstrap/cache && \
         git fetch origin master && \
@@ -26,10 +24,12 @@ deploy_master:
         composer install --no-interaction --optimize-autoloader && \
         npm install && \
         npm run build && \
-        php artisan migrate:fresh --seed --force && \
+        # 🔹 Copier les fichiers statiques depuis storage/app/public
+        rsync -av --ignore-existing /var/www/conversion/storage/app/public/ /var/www/conversion/storage/app/public/ && \
         php artisan storage:link && \
         php artisan key:generate && \
         php artisan config:cache && \
         php artisan route:cache && \
-        php artisan view:cache
+        php artisan view:cache && \
+        php artisan migrate:fresh --seed --force
       "
