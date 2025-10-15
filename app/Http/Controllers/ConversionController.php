@@ -11,6 +11,7 @@ use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
+use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
 
 class ConversionController extends Controller
 {
@@ -22,7 +23,7 @@ class ConversionController extends Controller
     public function upload(Request $request)
     {
 
-       
+
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
             'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
@@ -403,6 +404,58 @@ class ConversionController extends Controller
                 ];
             }
 
+            // KPI VALEURS
+            $kpivaleurs = [];
+            $startRow = 164;
+            $highestRow = $sheet->getHighestRow();
+            $calculation = Calculation::getInstance($sheet->getParent());
+
+            for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+                $cell = $sheet->getCell("D$r");
+                $rawValue = $cell->getValue();
+
+                if (trim((string) $rawValue) === '') {
+                    break; // fin des valeurs
+                }
+
+                // Si la cellule contient une formule
+                if ($cell->isFormula()) {
+                    $rawValue = $calculation->calculateCellValue($cell);
+                }
+
+                // Conversion % si besoin
+                $style = $sheet->getStyle("D$r");
+                $formatCode = $style->getNumberFormat()->getFormatCode();
+                if (is_numeric($rawValue) && str_contains($formatCode, '%')) {
+                    $valeur = number_format($rawValue * 100, 2, '.', '') . ' %';
+                } else {
+                    $valeur = $cell->getFormattedValue();
+                }
+
+                // On ajoute directement la valeur au tableau
+                $kpivaleurs[] = $valeur;
+            }
+
+
+
+
+            // KPI CONFORMITÉ
+            $kpiConformite = [];
+            $startRow = 164;
+            $highestRow = $sheet->getHighestRow();
+
+            for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+                $cellValue = trim((string) $sheet->getCell("F$r")->getFormattedValue());
+
+                if ($cellValue === '') {
+                    break; // fin des valeurs
+                }
+
+                // On ne garde que "Conforme" ou "Non conforme"
+                $kpiConformite[] = $cellValue;
+            }
+
+
 
             // SERVICE SMS
             $smsData = [];
@@ -562,7 +615,7 @@ class ConversionController extends Controller
             $this->pageResultatsCouverture($phpWord, $imagePaths, $couvertureData);
             $this->pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths);
             $this->pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths);
-            $this->pageRecapKpis($phpWord, $data);
+            $this->pageRecapKpis($phpWord, $data, $kpiConformite, $kpivaleurs);
             $this->pageRecommandations($phpWord, $recommandationsData);
             $this->pageConclusion($phpWord, $conclusionData);
 
@@ -590,11 +643,11 @@ class ConversionController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            foreach ($imagePaths as $img) {
-                if (file_exists($img)) {
-                    unlink($img);
-                }
-            }
+            // foreach ($imagePaths as $img) {
+            //     if (file_exists($img)) {
+            //         unlink($img);
+            //     }
+            // }
 
             return response()->json([
                 'message' => 'Une erreur est survenue lors de la génération du rapport.',
@@ -1152,35 +1205,67 @@ class ConversionController extends Controller
         $section->addTextBreak(1);
 
         // Tableau des services
-        $services = [
-            ['Tests / Services', 'Couverture', 'Dynamique Voix', 'SMS', 'Statique Data', 'HTTP', 'FTP'],
-            ['Réseau 2G', '', '', '', '', '', ''],
-            ['Réseau 3G', '', '', '', '', '', ''],
-            ['Réseau 4G', '', '', '', '', '', ''],
-        ];
 
         $tableStyle = [
             'borderSize' => 6,
             'borderColor' => '000000',
             'cellMargin' => 80,
-            'width' => 9500,
-            'alignment' => JcTable::CENTER,
+            'alignment' => Jc::CENTER,
         ];
-
         $cellStyle = ['valign' => 'center'];
 
         $table = $section->addTable($tableStyle);
 
-        foreach ($services as $row) {
-            $table->addRow(900);
-            foreach ($row as $cellText) {
-                $table->addCell(1400, $cellStyle)->addText(
-                    $cellText,
-                    ['bold' => true, 'name' => 'Arial'],
-                    ['alignment' => Jc::CENTER]
-                );
-            }
-        }
+        // ===== Ligne 1 ===== En-têtes
+        $table->addRow(900);
+        $table->addCell(2000)->addText('Tests / Services', ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 2G', ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 3G', ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 4G', ['bold' => true], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Mode de mesures', ['bold' => true], ['alignment' => Jc::CENTER]);
+
+        // ===== Ligne 2 ===== Couverture
+        $table->addRow(600);
+        $table->addCell(2000)->addText('Couverture', ['bold' => true], ['alignment' => Jc::LEFT]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['vMerge' => 'restart', 'valign' => 'center'])->addText('Dynamique', [], ['alignment' => Jc::CENTER]);
+
+        // ===== Ligne 3 ===== Voix
+        $table->addRow(600);
+        $table->addCell(2000)->addText('Voix', ['bold' => true], ['alignment' => Jc::LEFT]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
+        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['vMerge' => 'continue']);
+
+        // ===== Ligne 4 ===== SMS
+        $table->addRow(600);
+        $table->addCell(2000)->addText('SMS', ['bold' => true], ['alignment' => Jc::LEFT]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
+        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['vMerge' => 'continue']);
+
+        // ===== Ligne 5 ===== HTTP (Statique)
+        $table->addRow(600);
+        $table->addCell(2000)->addText('HTTP', ['bold' => true], ['alignment' => Jc::LEFT]);
+        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['vMerge' => 'restart', 'valign' => 'center'])->addText('Statique', [], ['alignment' => Jc::CENTER]);
+
+        // ===== Ligne 6 ===== FTP (Statique)
+        $table->addRow(600);
+        $table->addCell(2000)->addText('FTP', ['bold' => true], ['alignment' => Jc::LEFT]);
+        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
+        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000, ['vMerge' => 'continue']);
+
+
+
 
         $section->addTextBreak(1);
         $texte2 = 'Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.';
@@ -2567,17 +2652,18 @@ class ConversionController extends Controller
     /**
      * RECAPITULATIF KPI
      */
-    private function pageRecapKpis($phpWord, $data)
+    private function pageRecapKpis($phpWord, $data, $kpiConformite, $kpivaleurs)
     {
-        // Nouvelle section
+        // Nouvelle section en paysage
         $section = $phpWord->addSection([
-            'marginTop' => 1000,
-            'marginBottom' => 1000,
-            'marginLeft' => 1200,
-            'marginRight' => 1200,
+            'orientation' => 'landscape',
+            'marginTop' => 800,
+            'marginBottom' => 800,
+            'marginLeft' => 800,
+            'marginRight' => 800,
         ]);
 
-
+        // ----- HEADER -----
         $header = $section->addHeader();
         $headerTable = $header->addTable([
             'width' => 9500,
@@ -2587,37 +2673,24 @@ class ConversionController extends Controller
         ]);
         $headerTable->addRow();
 
-        // Cellule gauche : logo
-        $cellLogo = $headerTable->addCell(7000, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
+        $cellLogo = $headerTable->addCell(7000, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
         if (file_exists(storage_path('app/public/delcom.png'))) {
-            $cellLogo->addImage(
-                storage_path('app/public/delcom.png'),
-                [
-                    'width' => 110,
-                    'alignment' => Jc::LEFT,
-                    'wrappingStyle' => 'inline',
-                    'ratio' => true,
-                ]
-            );
+            $cellLogo->addImage(storage_path('app/public/delcom.png'), [
+                'width' => 110,
+                'alignment' => Jc::LEFT,
+                'wrappingStyle' => 'inline',
+                'ratio' => true,
+            ]);
         } else {
             $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
         }
-        // Cellule droite : pagination
-        $cellPage = $headerTable->addCell(2500, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $cellPage->addPreserveText(
-            '{PAGE}',
-            ['size' => 12, 'name' => 'Calibri'],
-            ['alignment' => Jc::RIGHT]
-        );
+
+        $cellPage = $headerTable->addCell(2500, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
+        $cellPage->addPreserveText('{PAGE}', ['size' => 12, 'name' => 'Calibri'], ['alignment' => Jc::RIGHT]);
+
         $section->addTextBreak(2);
 
-        // 🔹 Titre de la page
+        // ----- TITRE -----
         $section->addText(
             '5.4 Récapitulatif des KPIs par rapport aux seuils définis',
             ['bold' => true, 'size' => 14, 'name' => 'Arial'],
@@ -2625,7 +2698,7 @@ class ConversionController extends Controller
         );
         $section->addTextBreak(2);
 
-        // 🔹 Création du tableau
+        // ----- TABLEAU -----
         $table = $section->addTable([
             'borderSize' => 12,
             'borderColor' => '000000',
@@ -2641,42 +2714,37 @@ class ConversionController extends Controller
         $table->addCell(500, $cellCenter)->addText('N°', $headerStyle, $center);
         $table->addCell(2000, $cellCenter)->addText('Services', $headerStyle, $center);
         $table->addCell(3500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
-        $table->addCell(3500, $cellCenter)->addText('Taux de couverture', $headerStyle, $center);
+        $table->addCell(3000, $cellCenter)->addText('Taux de couverture', $headerStyle, $center);
+        $table->addCell(2500, $cellCenter)->addText('Valeur mesurée', $headerStyle, $center);
+        $table->addCell(2500, $cellCenter)->addText('Conformité', $headerStyle, $center);
 
-        $tcgZones = ['ZONE 1' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 96%', '< 10 s', '< 3%', '≥ 1 Mbps', '≥ 2 Mbps', '≥ 1 Mbps', '< 3%', '< 3%', '≤ 3%', '> 5 Mbps', '> 2 Mbps',], 'ZONE 2' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 95%', '< 15 s', '< 3%', '≥ 384 kbps', '≥ 384 kbps', '≥ 144 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps',], 'ZONE 3' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 95%', '< 5%', '< 5%', '≥ 2,8', '99%', '≥ 95%', '< 20 s', '< 5%', '≥ 384 kbps', '≥ 384 kbps', '≥ 100 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps',],];
+        // TCG selon la zone
+        $tcgZones = [
+            'ZONE 1' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 96%', '< 10 s', '< 3%', '≥ 1 Mbps', '≥ 2 Mbps', '≥ 1 Mbps', '< 3%', '< 3%', '≤ 3%', '> 5 Mbps', '> 2 Mbps'],
+            'ZONE 2' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 99%', '< 1%', '< 1%', '≥ 2,8', '99%', '≥ 95%', '< 15 s', '< 3%', '≥ 384 kbps', '≥ 384 kbps', '≥ 144 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps'],
+            'ZONE 3' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 95%', '< 5%', '< 5%', '≥ 2,8', '99%', '≥ 95%', '< 20 s', '< 5%', '≥ 384 kbps', '≥ 384 kbps', '≥ 100 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps'],
+        ];
 
-        // ===== Choix dynamique du TCG en fonction de la zone =====
         $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
         if (!isset($tcgZones[$zone]))
             $zone = 'ZONE 1';
         $tcg = $tcgZones[$zone];
 
-        // ===== Données à remplir =====
+        // Données à remplir
         $rowsFixed = [
             ['Couverture Radio 2G', ['RxLev']],
             ['Couverture Radio 3G', ['RSCP']],
             ['Couverture Radio 4G', ['RSRP']],
-            [
-                'Voix',
-                ['Taux de communications réussies', 'Taux de blocage des appels', 'Taux de coupure des appels', 'MOS : Note requise']
-            ],
+            ['Voix', ['Taux de communications réussies', 'Taux de blocage des appels', 'Taux de coupure des appels', 'MOS : Note requise']],
             ['SMS', ['Taux de succès d’envoi et de réception des SMS dans un délai < 6 s']],
-            [
-                'Service Data 3G HTTP',
-                ['Taux de connexion réussie à internet', 'Durée moyenne d’établissement d’une connexion internet', 'Taux d’échec de connexion à internet', 'Débit moyen de transmission de données sur internet']
-            ],
-            [
-                'Service Data 3G FTP',
-                ['Débit de téléchargement de données DL-3G', 'Débit de chargement de données UL-3G', 'Taux d’échec de connexion FTP']
-            ],
-            [
-                'Service Data 4G',
-                ['Taux d’échec de connexion à internet', 'Taux de coupure de connexion internet', 'Débit de téléchargement de données DL-4G', 'Débit de chargement de données UL-4G']
-            ],
+            ['Service Data 3G HTTP', ['Taux de connexion réussie à internet', 'Durée moyenne d’établissement d’une connexion internet', 'Taux d’échec de connexion à internet', 'Débit moyen de transmission de données sur internet']],
+            ['Service Data 3G FTP', ['Débit de téléchargement de données DL-3G', 'Débit de chargement de données UL-3G', 'Taux d’échec de connexion FTP']],
+            ['Service Data 4G', ['Taux d’échec de connexion à internet', 'Taux de coupure de connexion internet', 'Débit de téléchargement de données DL-4G', 'Débit de chargement de données UL-4G']],
         ];
 
         $numero = 1;
         $tcgIndex = 0;
+        $kpiIndex = 0; // compteur pour valeurs et conformité
 
         foreach ($rowsFixed as $block) {
             $service = $block[0];
@@ -2684,7 +2752,6 @@ class ConversionController extends Controller
 
             foreach ($indicateurs as $i => $indicateur) {
                 $indicateur = htmlspecialchars(strip_tags(str_replace('<', 'moins de', $indicateur)));
-
                 $row = $table->addRow(500);
 
                 // N° avec fusion verticale
@@ -2704,21 +2771,46 @@ class ConversionController extends Controller
                 // Indicateur
                 $row->addCell(7000)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
 
-                // Taux de couverture dynamique
+                // Taux de couverture
                 $tcgValue = $tcg[$tcgIndex] ?? '-';
                 $row->addCell(3000)->addText(htmlspecialchars(strip_tags($tcgValue)), ['name' => 'Arial', 'size' => 10]);
-
                 $tcgIndex++;
+
+                // Valeur mesurée
+                $valeurMesuree = $kpivaleurs[$kpiIndex] ?? '-';
+                $couleurValeur = '000000'; // noir par défaut
+
+                // Si c'est un pourcentage, changer la couleur du texte
+                if (str_ends_with($valeurMesuree, '%')) {
+                    $numeric = floatval(str_replace(['%', ' '], '', $valeurMesuree));
+                    $couleurValeur = $numeric >= 90 ? '92D050' : 'FF0000'; // vert ou rouge pour le texte
+                }
+
+                $cellValeur = $row->addCell(2500, ['valign' => 'center']); // pas de bgColor
+                $cellValeur->addText($valeurMesuree, ['name' => 'Arial', 'size' => 10, 'color' => $couleurValeur], $center);
+
+
+                // Conformité (couleur texte uniquement)
+                $conformite = $kpiConformite[$kpiIndex] ?? '-';
+                $couleurConf = match (strtolower($conformite)) {
+                    'conforme' => '92D050',
+                    'non conforme' => 'FF0000',
+                    default => '000000', // noir par défaut
+                };
+                $cellConformite = $row->addCell(2500, ['valign' => 'center']);
+                $cellConformite->addText($conformite, ['name' => 'Arial', 'size' => 10, 'color' => $couleurConf], $center);
+
+                $kpiIndex++;
             }
 
             $numero++;
         }
 
-
         $section->addTextBreak(2);
 
         $this->addFooter($section);
     }
+
 
     /**
      * Recommendations

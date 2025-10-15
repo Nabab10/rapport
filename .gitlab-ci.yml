@@ -21,11 +21,10 @@ deploy_master:
         sudo chmod -R 775 storage bootstrap/cache && \
         git fetch origin master && \
         git reset --hard origin/master && \
+        
         composer install --no-interaction --optimize-autoloader && \
         npm install && \
         npm run build && \
-        # 🔹 Copier les fichiers statiques depuis storage/app/public
-        rsync -av --ignore-existing /var/www/conversion/storage/app/public/ /var/www/conversion/storage/app/public/ && \
         php artisan storage:link && \
         php artisan key:generate && \
         php artisan config:cache && \
