@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Exception;
+use App\Models\Rapport;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
 use Illuminate\Support\Facades\DB;
@@ -559,6 +561,16 @@ class ConversionController extends Controller
             DB::commit();
 
             $downloadUrl = asset('storage/' . rawurlencode($fileName));
+
+            Rapport::create([
+                'id' => Str::uuid(),
+                'original_name' => $fileName,
+                'file_word' => $fileName,
+                'download_url_word' => $downloadUrl,
+                'type' => $data['TYPE'] ?? null,
+                'description' => pathinfo($fileName, PATHINFO_FILENAME),
+
+            ]);
             return response()->json([
                 'download_url' => $downloadUrl,
                 'file_name' => $fileName,
