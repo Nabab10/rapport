@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Exception;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +23,6 @@ class ConversionController extends Controller
 
     public function upload(Request $request)
     {
-
-
         $request->validate([
             'excel_file' => 'required|file|mimes:xls,xlsx',
             'cartographie_zone' => 'required|image|mimes:jpg,jpeg,png|max:10240',
@@ -144,115 +143,44 @@ class ConversionController extends Controller
         $imagePaths = [];
         DB::beginTransaction();
         try {
-            // Stockage des images
-            if ($request->hasFile('cartographie_zone')) {
-                $path = $request->file('cartographie_zone')->store('images', 'public');
-                $imagePaths['cartographie_zone'] = storage_path('app/public/' . $path);
+            $imageFields = [
+                'cartographie_zone',
+                'cartographie_points',
+                'niveau_champ_2g',
+                'niveau_champ_3g',
+                'niveau_champ_4g',
+                'niveau_champ_4g_800',
+                'graphique_2g',
+                'graphique_3g',
+                'graphique_4g',
+                'graphique_4g_800',
+                'histo_voix_reussi',
+                'histo_voix_blocage',
+                'histo_voix_coupure',
+                'histo_voix_mos',
+                'histo_sms_succes',
+                'histo_3g_reussi',
+                'histo_3g_echec',
+                'histo_3g_ftp_dl',
+                'histo_3g_ftp_ul',
+                'histo_4g_reussi',
+                'histo_4g_echec',
+                'histo_4g_ftp_dl',
+                'histo_4g_ftp_ul',
+            ];
+            $imagePaths = [];
+            foreach ($imageFields as $field) {
+                if ($request->hasFile($field)) {
+                    $path = $request->file($field)->store('images', 'public');
+                    $imagePaths[$field] = storage_path('app/public/' . $path);
+                }
             }
-            if ($request->hasFile('cartographie_points')) {
-                $path = $request->file('cartographie_points')->store('images', 'public');
-                $imagePaths['cartographie_points'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('niveau_champ_2g')) {
-                $path = $request->file('niveau_champ_2g')->store('images', 'public');
-                $imagePaths['niveau_champ_2g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('niveau_champ_3g')) {
-                $path = $request->file('niveau_champ_3g')->store('images', 'public');
-                $imagePaths['niveau_champ_3g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('niveau_champ_4g')) {
-                $path = $request->file('niveau_champ_4g')->store('images', 'public');
-                $imagePaths['niveau_champ_4g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('niveau_champ_4g_800')) {
-                $path = $request->file('niveau_champ_4g_800')->store('images', 'public');
-                $imagePaths['niveau_champ_4g_800'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('graphique_2g')) {
-                $path = $request->file('graphique_2g')->store('images', 'public');
-                $imagePaths['graphique_2g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('graphique_3g')) {
-                $path = $request->file('graphique_3g')->store('images', 'public');
-                $imagePaths['graphique_3g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('graphique_4g')) {
-                $path = $request->file('graphique_4g')->store('images', 'public');
-                $imagePaths['graphique_4g'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('graphique_4g_800')) {
-                $path = $request->file('graphique_4g_800')->store('images', 'public');
-                $imagePaths['graphique_4g_800'] = storage_path('app/public/' . $path);
-            }
-
-            // Stockage des histogrammes Service Voix
-            if ($request->hasFile('histo_voix_reussi')) {
-                $path = $request->file('histo_voix_reussi')->store('images', 'public');
-                $imagePaths['histo_voix_reussi'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_voix_blocage')) {
-                $path = $request->file('histo_voix_blocage')->store('images', 'public');
-                $imagePaths['histo_voix_blocage'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_voix_coupure')) {
-                $path = $request->file('histo_voix_coupure')->store('images', 'public');
-                $imagePaths['histo_voix_coupure'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_voix_mos')) {
-                $path = $request->file('histo_voix_mos')->store('images', 'public');
-                $imagePaths['histo_voix_mos'] = storage_path('app/public/' . $path);
-            }
-
-            // Stockage de l'histogramme Service SMS
-            if ($request->hasFile('histo_sms_succes')) {
-                $path = $request->file('histo_sms_succes')->store('images', 'public');
-                $imagePaths['histo_sms_succes'] = storage_path('app/public/' . $path);
-            }
-
-            // Stockage des histogrammes HTTP WEB 3G
-            if ($request->hasFile('histo_3g_reussi')) {
-                $path = $request->file('histo_3g_reussi')->store('images', 'public');
-                $imagePaths['histo_3g_reussi'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_3g_echec')) {
-                $path = $request->file('histo_3g_echec')->store('images', 'public');
-                $imagePaths['histo_3g_echec'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_3g_ftp_dl')) {
-                $path = $request->file('histo_3g_ftp_dl')->store('images', 'public');
-                $imagePaths['histo_3g_ftp_dl'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_3g_ftp_ul')) {
-                $path = $request->file('histo_3g_ftp_ul')->store('images', 'public');
-                $imagePaths['histo_3g_ftp_ul'] = storage_path('app/public/' . $path);
-            }
-
-            // Stockage des histogrammes HTTP WEB 4G
-            if ($request->hasFile('histo_4g_echec')) {
-                $path = $request->file('histo_4g_echec')->store('images', 'public');
-                $imagePaths['histo_4g_echec'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_4g_reussi')) {
-                $path = $request->file('histo_4g_reussi')->store('images', 'public');
-                $imagePaths['histo_4g_reussi'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_4g_ftp_dl')) {
-                $path = $request->file('histo_4g_ftp_dl')->store('images', 'public');
-                $imagePaths['histo_4g_ftp_dl'] = storage_path('app/public/' . $path);
-            }
-            if ($request->hasFile('histo_4g_ftp_ul')) {
-                $path = $request->file('histo_4g_ftp_ul')->store('images', 'public');
-                $imagePaths['histo_4g_ftp_ul'] = storage_path('app/public/' . $path);
-            }
-
             // Lecture du fichier Excel
             $file = $request->file('excel_file');
             $spreadsheet = IOFactory::load($file->getPathname());
             $sheet = $spreadsheet->getActiveSheet();
 
             // RECUPERATION DES RESULTAS DE MESURE
-
             $couvertureRows = [
                 '2G' => 68,
                 '3G' => 74,
@@ -278,15 +206,13 @@ class ConversionController extends Controller
                 $cellIterator = $row->getCellIterator();
                 $cellIterator->setIterateOnlyExistingCells(true);
                 $cells = [];
-
                 foreach ($cellIterator as $cell) {
                     try {
                         $cells[] = $cell->getCalculatedValue();
-                    } catch (\PhpOffice\PhpSpreadsheet\Calculation\Exception $e) {
+                    } catch (Exception $e) {
                         $cells[] = $cell->getValue() ?? $cell->getFormattedValue();
                     }
                 }
-
                 if (count($cells) >= 2) {
                     $key = trim(strtoupper((string) $cells[0]));
                     $value = $cells[1];
@@ -332,7 +258,7 @@ class ConversionController extends Controller
                 $data['DATE FIN'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($data['DATE FIN'])->format('d/m/Y');
             }
 
-            // Extrait les données pour les recommandations
+
             $recommandationsData = [];
             $startRow = 194;
             $highestRow = $sheet->getHighestRow();
@@ -435,8 +361,6 @@ class ConversionController extends Controller
                 // On ajoute directement la valeur au tableau
                 $kpivaleurs[] = $valeur;
             }
-
-
 
 
             // KPI CONFORMITÉ
@@ -635,20 +559,12 @@ class ConversionController extends Controller
             DB::commit();
 
             $downloadUrl = asset('storage/' . rawurlencode($fileName));
-
             return response()->json([
                 'download_url' => $downloadUrl,
                 'file_name' => $fileName,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
-
-            // foreach ($imagePaths as $img) {
-            //     if (file_exists($img)) {
-            //         unlink($img);
-            //     }
-            // }
-
             return response()->json([
                 'message' => 'Une erreur est survenue lors de la génération du rapport.',
                 'error' => $e->getMessage(),

@@ -6,9 +6,10 @@
 
         <!-- Nom de la plateforme en haut -->
         <div class="mb-8 text-center">
-            <h1 class="text-4xl font-extrabold bg-gradient-to-r from-orange-500 to-blue-600 bg-clip-text text-transparent ">
-                Mission Report Manager
-            </h1>
+            <h1 class="text-4xl font-extrabold bg-gradient-to-r from-orange-500 to-blue-600 bg-clip-text text-transparent">
+    <span class="first-letter:text-6xl first-letter:font-extrabold first-letter:text-orange-500">m</span>ission report manager
+</h1>
+
             <p class="text-gray-600 mt-2">Gérez et classez efficacement vos rapports de missions</p>
         </div>
 
