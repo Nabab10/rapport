@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Exception;
+use Carbon\Carbon;
 use App\Models\Rapport;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
@@ -557,20 +558,21 @@ class ConversionController extends Controller
 
             $writer = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
             $writer->save($filePath);
-
+          
             DB::commit();
 
             $downloadUrl = asset('storage/' . rawurlencode($fileName));
 
-            Rapport::create([
-                'id' => Str::uuid(),
-                'original_name' => $fileName,
-                'file_word' => $fileName,
-                'download_url_word' => $downloadUrl,
-                'type' => $data['TYPE'] ?? null,
-                'description' => pathinfo($fileName, PATHINFO_FILENAME),
+            // Rapport::create([
+            //     'id' => Str::uuid(),
+            //     'original_name' => $fileName,
+            //     'arrondissement_id' => Str::uuid(),
+            //     'file_word' => $fileName,
+            //     'download_url_word' => $downloadUrl,
+            //     'description' => pathinfo($fileName, PATHINFO_FILENAME),
+            //     'date' => Carbon::parse($data['DATE DEBUT'])
 
-            ]);
+            // ]);
             return response()->json([
                 'download_url' => $downloadUrl,
                 'file_name' => $fileName,

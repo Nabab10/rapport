@@ -17,7 +17,9 @@ class Rapport extends Model
         'download_url_word',
         'type',
         'description',
-    ];
+        'date',
+        'arrondissement_id'
+,    ];
 
     public function arrondissement()
     {

@@ -18,7 +18,7 @@ return new class extends Migration {
             $table->string('file_word');
             $table->boolean('statut')->default(1);
             $table->string('download_url_word');
-            $table->date('date');
+            $table->date('date')->nullable();
             $table->text('description')->nullable();
 
 
