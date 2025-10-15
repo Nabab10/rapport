@@ -1968,7 +1968,7 @@ class ConversionController extends Controller
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
         foreach ($voixData as $index => $row) {
-            // 🔹 Nettoyage des caractères problématiques
+
             $service = htmlspecialchars(strip_tags((string) $row['Service Voix']));
             $nombre = htmlspecialchars(strip_tags((string) $row['Nombre']));
             $taux = htmlspecialchars(strip_tags((string) $row['Taux/Valeur']));
@@ -2115,36 +2115,38 @@ class ConversionController extends Controller
             $tableSms->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
         }
 
+        $section->addTextBreak(2);
+
+        // --- Ajout du titre pour l'histogramme ---
+        $section->addText(
+            "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai inférieur à 6 s",
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+
         // $section->addTextBreak(2);
 
-        // // --- Ajout du titre pour l'histogramme ---
-        // $section->addText(
-        //     "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai < 6 s  ",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-        // // --- Vérification et insertion de l'image uploadée ---
-        // $section->addTextBreak(2);
-
-        // if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
+        if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
 
 
-        //     $section->addImage(
-        //         $imagePaths['histo_sms_succes'],
-        //         [
-        //             'width' => 200,
-        //             'alignment' => Jc::CENTER,
-        //             'wrappingStyle' => 'inline'
-        //         ]
-        //     );
-        // } else {
-        //     Log::warning('⚠️ Image histogramme SMS introuvable : ' . ($imagePaths['histo_sms_succes'] ?? 'non défini'));
-        //     $section->addText(
-        //         '(Histogramme SMS non disponible)',
-        //         ['italic' => true, 'color' => '808080', 'size' => 10],
-        //         ['alignment' => Jc::CENTER]
-        //     );
-        // }
+            $section->addImage(
+                $imagePaths['histo_sms_succes'],
+                [
+                    'width' => 200,
+                    'alignment' => Jc::CENTER,
+                    'wrappingStyle' => 'inline'
+                ]
+            );
+        } else {
+
+            $section->addText(
+                '(Histogramme SMS non disponible)',
+                ['italic' => true, 'color' => '808080', 'size' => 10],
+                ['alignment' => Jc::CENTER]
+            );
+        }
+
         // Pied de page
         $this->addFooter($section);
     }
