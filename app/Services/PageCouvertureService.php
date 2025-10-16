@@ -29,7 +29,6 @@ class PageCouvertureService
             'marginRight' => 1200,
         ]);
 
-
         $this->wordHelper->addStandardHeader($section);
         $section->addTextBreak(2);
 
@@ -110,7 +109,7 @@ class PageCouvertureService
 
             // // Ligne de données
             // $table->addRow();
-        
+
             // $tauxTexte = is_numeric($data["Taux de couverture $techno"])
             //     ? round($data["Taux de couverture $techno"] * 100, 2) . ' %'
             //     : $data["Taux de couverture $techno"];
@@ -122,7 +121,7 @@ class PageCouvertureService
             // $conformiteColor = ($data['Conformité'] === 'Conforme') ? '008000' : (($data['Conformité'] === 'Non conforme') ? 'FF0000' : '000000');
             // $table->addCell(2500)->addText($data['Conformité'] ?: '----', ['size' => 10, 'color' => $conformiteColor], ['alignment' => Jc::CENTER]);
 
-            
+
             $section->addTextBreak(3);
             $index++;
         }

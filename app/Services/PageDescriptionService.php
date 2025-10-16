@@ -124,5 +124,6 @@ class PageDescriptionService
         }
         $section->addTextBreak(4);
         $this->wordHelper->addFooter($section);
+       
     }
 }
