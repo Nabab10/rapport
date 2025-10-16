@@ -1,0 +1,463 @@
+<?php
+
+namespace App\Services;
+
+use Exception;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
+
+class ExcelDataService
+{
+    private $spreadsheet;
+    private $sheet;
+
+    /**
+     * Charge le fichier Excel et extrait TOUTES les données
+     */
+    public function loadAndExtractData(string $filePath): array
+    {
+        $this->spreadsheet = IOFactory::load($filePath);
+        $this->sheet = $this->spreadsheet->getActiveSheet();
+
+        return [
+            'general' => $this->extractGeneralData(),
+            'couverture' => $this->extractCouvertureData(),
+            'voix' => $this->extractVoixData(),
+            'sms' => $this->extractSmsData(),
+            'data3G' => $this->extractData3G(),
+            'ftp3G' => $this->extractFtp3G(),
+            'data4G' => $this->extractData4G(),
+            'ftp4G' => $this->extractFtp4G(),
+            'kpiConformite' => $this->extractKpiConformite(),
+            'kpivaleurs' => $this->extractKpiValeurs(),
+            'recommandations' => $this->extractRecommandations(),
+            'conclusion' => $this->extractConclusion(),
+        ];
+    }
+
+    /**
+     * Extrait les données générales (CLIENT, ARRONDISSEMENT, etc.)
+     */
+
+
+    private function extractGeneralData(): array
+    {
+        $data = [];
+        $errors = [];
+
+        // ===============================
+        // 🧾 Lecture des informations générales
+        // ===============================
+        $data['CLIENT'] = trim((string) $this->sheet->getCell('B1')->getValue());
+        $data['ARRONDISSEMENT'] = trim((string) $this->sheet->getCell('B2')->getValue());
+        $data['COMMUNE'] = trim((string) $this->sheet->getCell('B3')->getValue());
+        $data['DEPARTEMENT'] = trim((string) $this->sheet->getCell('B4')->getValue());
+        $data['PAYS'] = trim((string) $this->sheet->getCell('B5')->getValue());
+        $data['TYPE DE ZONE'] = trim((string) $this->sheet->getCell('B6')->getValue());
+        $data['DATE DEBUT'] = trim((string) $this->sheet->getCell('B7')->getValue());
+        $data['DATE FIN'] = trim((string) $this->sheet->getCell('B8')->getValue());
+        $data['HEURE DEBUT MATINEE'] = trim((string) $this->sheet->getCell('B9')->getValue());
+        $data['HEURE FIN MATINEE'] = trim((string) $this->sheet->getCell('B10')->getValue());
+        $data['HEURE DEBUT SOIREE'] = trim((string) $this->sheet->getCell('B11')->getValue());
+        $data['HEURE FIN SOIREE'] = trim((string) $this->sheet->getCell('B12')->getValue());
+        $data['OBJET DE LA CAMPAGNE'] = trim((string) $this->sheet->getCell('B13')->getValue());
+        $data['OPERATEUR CONCERNE'] = trim((string) $this->sheet->getCell('B14')->getValue());
+        $data['DATE DES MESURES'] = trim((string) $this->sheet->getCell('B15')->getValue());
+        $data['TRANCHE HORAIRE DES MESURES'] = trim((string) $this->sheet->getCell('B16')->getValue());
+
+        // ===============================
+        //  Validation des champs obligatoires
+// ===============================
+        $requiredFields = [
+            'CLIENT',
+            'COMMUNE',
+            'ARRONDISSEMENT',
+            'DEPARTEMENT',
+            'DEPARTEMENT',
+            'PAYS',
+            'TYPE DE ZONE',
+            'DATE DEBUT',
+            'DATE FIN',
+            'HEURE DEBUT MATINEE',
+            'HEURE FIN MATINEE',
+            'HEURE DEBUT SOIREE',
+            'HEURE FIN SOIREE',
+            'OBJET DE LA CAMPAGNE',
+            'OPERATEUR CONCERNE',
+            'DATE DES MESURES',
+            'TRANCHE HORAIRE DES MESURES'
+        ];
+
+        foreach ($requiredFields as $field) {
+            // On cherche la ligne où se trouve ce champ (dans la colonne A)
+            $rowFound = null;
+            for ($r = 1; $r <= 20; $r++) {
+                $cellKey = trim(strtoupper((string) $this->sheet->getCell('A' . $r)->getValue()));
+                if ($cellKey === strtoupper($field)) {
+                    $rowFound = $r;
+                    break;
+                }
+            }
+
+            // Si la clé n'est pas trouvée
+            if (!$rowFound) {
+                $errors[] = "Le champ obligatoire '{$field}' est manquant dans la colonne A.";
+                continue;
+            }
+
+            // Si la clé existe mais la valeur (colonne B) est vide
+            $value = trim((string) $this->sheet->getCell('B' . $rowFound)->getValue());
+            if ($value === '') {
+                $errors[] = "La valeur du champ '{$field}' (cellule B{$rowFound}) est vide.";
+            }
+        }
+
+        // ===============================
+        // Conversion des dates Excel si besoin
+        // ===============================
+        foreach (['DATE DEBUT', 'DATE FIN', 'DATE DES MESURES'] as $dateKey) {
+            $value = $data[$dateKey] ?? null;
+            if ($value && is_numeric($value)) {
+                try {
+                    $data[$dateKey] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value)->format('d/m/Y');
+                } catch (Exception $e) {
+                    $errors[] = "La date du champ {$dateKey} est invalide ou non convertible.";
+                }
+            }
+        }
+
+        // ===============================
+        // 📍 Extraction des points statiques
+        // ===============================
+        $pointsStatiques = [];
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = 21; $r <= $highestRow; $r++) {
+            $name = trim((string) $this->sheet->getCell('A' . $r)->getValue());
+            $coords = trim((string) $this->sheet->getCell('B' . $r)->getValue());
+
+            // Stop si on atteint une ligne vide
+            if ($name === '' && $coords === '') {
+                break;
+            }
+
+            // Données incomplètes
+            if ($name === '' || $coords === '') {
+                $errors[] = "Ligne {$r} : Données incomplètes dans les points statiques (A={$name}, B={$coords}).";
+                continue;
+            }
+
+            // Vérifie le format "Latitude, Longitude"
+            if (!preg_match('/^-?\d{1,2}\.\d+,\s*-?\d{1,3}\.\d+$/', $coords)) {
+                $errors[] = "Ligne {$r} : Coordonnées '{$coords}' ont un format invalide (attendu : Latitude, Longitude).";
+            }
+
+            $pointsStatiques[] = [$name, $coords];
+        }
+
+        if (!empty($pointsStatiques)) {
+            $data['POINTS_STATIQUES'] = $pointsStatiques;
+        }
+
+
+        return [
+            'data' => $data,
+            'errors' => $errors,
+        ];
+    }
+
+
+
+
+    /**
+     * Extrait les données de couverture (2G, 3G, 4G, 4G 800MHz)
+     */
+    private function extractCouvertureData(): array
+    {
+        $couvertureRows = [
+            '2G' => 68,
+            '3G' => 74,
+            '4G' => 79,
+            '4G (800 MHz)' => 85,
+        ];
+        $couvertureData = [];
+        foreach ($couvertureRows as $techno => $row) {
+            $niveauSignal = $this->sheet->getCell("A$row")->getCalculatedValue();
+            $tauxCouverture = $this->sheet->getCell("B$row")->getCalculatedValue();
+            $seuilArcep = $this->sheet->getCell("C$row")->getCalculatedValue();
+            $conformite = $this->sheet->getCell("D$row")->getCalculatedValue();
+
+            $couvertureData[$techno] = [
+                'Niveau de signal' => $niveauSignal,
+                "Taux de couverture $techno" => $tauxCouverture,
+                'Seuil ARCEP' => $seuilArcep,
+                'Conformité' => $conformite,
+            ];
+        }
+        return $couvertureData;
+    }
+
+    /**
+     * Extrait les données du service Voix
+     */
+    private function extractVoixData(): array
+    {
+        $voixData = [];
+        $startRow = 95;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $voixData[] = [
+                'Service Voix' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $voixData;
+    }
+
+    /**
+     * Extrait les données du service SMS
+     */
+    private function extractSmsData(): array
+    {
+        $smsData = [];
+        $startRowSms = 107;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRowSms + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $smsData[] = [
+                'Service SMS' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $smsData;
+    }
+
+    /**
+     * Extrait les données Data 3G
+     */
+    private function extractData3G(): array
+    {
+        $data3G = [];
+        $startRowData3G = 114;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $data3G[] = [
+                'HTTP WEB 3G ' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $data3G;
+    }
+
+    /**
+     * Extrait les données FTP 3G
+     */
+    private function extractFtp3G(): array
+    {
+        $ftp3GData = [];
+        $startRowFtp = 126;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $ftp3GData[] = [
+                'FTP 3G' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $ftp3GData;
+    }
+
+    /**
+     * Extrait les données Data 4G
+     */
+    private function extractData4G(): array
+    {
+        $data4G = [];
+        $startRowData3G = 139;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $data4G[] = [
+                'HTTP WEB 4G ' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $data4G;
+    }
+
+    /**
+     * Extrait les données FTP 4G
+     */
+    private function extractFtp4G(): array
+    {
+        $ftp4GData = [];
+        $startRowFtp = 151;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
+            if ($service === '')
+                break;
+
+            $ftp4GData[] = [
+                'FTP 4G' => $service,
+                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
+                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
+                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
+                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+            ];
+        }
+        return $ftp4GData;
+    }
+
+    /**
+     * Extrait les KPI de conformité
+     */
+    private function extractKpiConformite(): array
+    {
+        $kpiConformite = [];
+        $startRow = 164;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+            $cellValue = trim((string) $this->sheet->getCell("F$r")->getFormattedValue());
+            if ($cellValue === '')
+                break;
+            $kpiConformite[] = $cellValue;
+        }
+        return $kpiConformite;
+    }
+
+    /**
+     * Extrait les valeurs KPI
+     */
+    private function extractKpiValeurs(): array
+    {
+        $kpivaleurs = [];
+        $startRow = 164;
+        $highestRow = $this->sheet->getHighestRow();
+        $calculation = Calculation::getInstance($this->sheet->getParent());
+
+        for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+            $cell = $this->sheet->getCell("D$r");
+            $rawValue = $cell->getValue();
+
+            if (trim((string) $rawValue) === '')
+                break;
+
+            if ($cell->isFormula()) {
+                $rawValue = $calculation->calculateCellValue($cell);
+            }
+
+            $style = $this->sheet->getStyle("D$r");
+            $formatCode = $style->getNumberFormat()->getFormatCode();
+            if (is_numeric($rawValue) && str_contains($formatCode, '%')) {
+                $valeur = number_format($rawValue * 100, 2, '.', '') . ' %';
+            } else {
+                $valeur = $cell->getFormattedValue();
+            }
+
+            $kpivaleurs[] = $valeur;
+        }
+        return $kpivaleurs;
+    }
+
+    /**
+     * Extrait les recommandations
+     */
+    private function extractRecommandations(): array
+    {
+        $recommandationsData = [];
+        $startRow = 194;
+        $highestRow = $this->sheet->getHighestRow();
+
+        $headerA = trim((string) $this->sheet->getCell("A$startRow")->getValue());
+        $headerB = trim((string) $this->sheet->getCell("B$startRow")->getValue());
+        $headerC = trim((string) $this->sheet->getCell("C$startRow")->getValue());
+        $headerD = trim((string) $this->sheet->getCell("D$startRow")->getValue());
+
+        if (
+            strcasecmp($headerA, 'Services') === 0 &&
+            strcasecmp($headerB, 'Nombre de KPIs ARCEP') === 0 &&
+            strcasecmp($headerC, 'Nombre de KPIs conformes') === 0 &&
+            strcasecmp($headerD, 'Recommandations') === 0
+        ) {
+            for ($r = $startRow + 1; $r <= $highestRow; $r++) {
+                $service = trim((string) $this->sheet->getCell("A$r")->getValue());
+                $nbKpisArcep = trim((string) $this->sheet->getCell("B$r")->getValue());
+
+                $cellConformes = $this->sheet->getCell("C$r");
+                if ($cellConformes->isFormula()) {
+                    $nbKpisConformes = $cellConformes->getOldCalculatedValue();
+                } else {
+                    $nbKpisConformes = trim((string) $cellConformes->getValue());
+                }
+
+                $recommandations = trim((string) $this->sheet->getCell("D$r")->getValue());
+
+                if ($service === '')
+                    break;
+
+                $recommandationsData[] = [
+                    'service' => $service,
+                    'kpis_arcep' => $nbKpisArcep,
+                    'kpis_conformes' => $nbKpisConformes,
+                    'recommandations' => $recommandations,
+                ];
+            }
+        }
+        return $recommandationsData;
+    }
+
+    /**
+     * Extrait la conclusion
+     */
+    private function extractConclusion(): array
+    {
+        $conclusionText = '';
+        if ($this->sheet->getCell('B212')) {
+            $conclusionText = trim((string) $this->sheet->getCell('B212')->getCalculatedValue());
+        }
+
+        return [
+            'texte' => $conclusionText
+        ];
+    }
+}
