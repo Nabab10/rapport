@@ -20,7 +20,6 @@ class PageIndicateursService
      * Génère les indicateurs de performance
      */
     public function pageIndicateursPerformance($phpWord, $data)
-    
     {
         // Nouvelle section
         $section = $phpWord->addSection([
@@ -31,32 +30,7 @@ class PageIndicateursService
             'marginRight' => 1200,
         ]);
 
-        // ===== HEADER =====
-        $header = $section->addHeader();
-        $headerTable = $header->addTable([
-            'width' => 9500,
-            'unit' => TblWidth::TWIP,
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $headerTable->addRow();
-
-        // Logo
-        $cellLogo = $headerTable->addCell(7000, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
-        if (file_exists(storage_path('app/public/delcom.png'))) {
-            $cellLogo->addImage(storage_path('app/public/delcom.png'), [
-                'width' => 110,
-                'alignment' => Jc::LEFT,
-                'wrappingStyle' => 'inline',
-                'ratio' => true,
-            ]);
-        } else {
-            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
-        }
-
-        // Pagination
-        $cellPage = $headerTable->addCell(2500, ['borderSize' => 0, 'borderColor' => 'FFFFFF']);
-        $cellPage->addPreserveText('{PAGE}', ['size' => 12, 'name' => 'Calibri'], ['alignment' => Jc::RIGHT]);
+        $this->wordHelper->addStandardHeader($section);
 
         $section->addTextBreak(2);
 
@@ -70,10 +44,8 @@ class PageIndicateursService
         $section->addTextBreak(2);
 
         // ===== ZONE =====
-        $zone = strtoupper((string) ($data['TYPE DE ZONE'] ?? ($data['TYPE_DE_ZONE'] ?? 'ZONE 1')));
-        if (!in_array($zone, ['ZONE 1', 'ZONE 2', 'ZONE 3'])) {
-            $zone = 'ZONE 1';
-        }
+        $zone = strtoupper((string) ($data['data']['TYPE DE ZONE'] ?? ($data['data']['TYPE_DE_ZONE'])));
+      
 
         $section->addText(
             "Les indicateurs de performance et les seuils d’une localité de type $zone définis par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN sont récapitulés dans le tableau suivant (UL : Upload / DL : Download) :",
@@ -195,14 +167,8 @@ class PageIndicateursService
         ];
 
 
-        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
-
-
-
+        $zone = strtoupper(trim($data['data']['TYPE DE ZONE']));
         $tcg = $tcgZones[$zone];
-
-
-
 
         // ===== STRUCTURE DES LIGNES =====
         $rowsFixed = [

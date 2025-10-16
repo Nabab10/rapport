@@ -20,7 +20,6 @@ class PageMaterielService
      * Génère la description du matériel
      */
     public function pageMateriel($phpWord)
-    
     {
         // Nouvelle section
         $section = $phpWord->addSection([
@@ -30,46 +29,7 @@ class PageMaterielService
             'marginRight' => 1200,
         ]);
 
-
-        $header = $section->addHeader();
-        $headerTable = $header->addTable([
-            'width' => 9500,
-            'unit' => TblWidth::TWIP,
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $headerTable->addRow();
-
-        // Cellule gauche : logo
-        $cellLogo = $headerTable->addCell(7000, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        if (file_exists(storage_path('app/public/delcom.png'))) {
-            $cellLogo->addImage(
-                storage_path('app/public/delcom.png'),
-                [
-                    'width' => 110,
-                    'alignment' => Jc::LEFT,
-                    'wrappingStyle' => 'inline',
-                    'ratio' => true,
-                ]
-            );
-        } else {
-            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
-        }
-
-
-        // Cellule droite : pagination
-        $cellPage = $headerTable->addCell(2500, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $cellPage->addPreserveText(
-            '{PAGE}',
-            ['size' => 12, 'name' => 'Calibri'],
-            ['alignment' => Jc::RIGHT]
-        );
+        $this->wordHelper->addStandardHeader($section);
 
         $section->addTextBreak(3);
 

@@ -31,45 +31,7 @@ class PageDescriptionService
         ]);
 
 
-        $header = $section->addHeader();
-        $headerTable = $header->addTable([
-            'width' => 9500,
-            'unit' => TblWidth::TWIP,
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $headerTable->addRow();
-
-        // Cellule gauche : logo
-        $cellLogo = $headerTable->addCell(7000, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        if (file_exists(storage_path('app/public/delcom.png'))) {
-            $cellLogo->addImage(
-                storage_path('app/public/delcom.png'),
-                [
-                    'width' => 110,
-                    'alignment' => Jc::LEFT,
-                    'wrappingStyle' => 'inline',
-                    'ratio' => true,
-                ]
-            );
-        } else {
-            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
-        }
-
-
-        // Cellule droite : pagination
-        $cellPage = $headerTable->addCell(2500, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $cellPage->addPreserveText(
-            '{PAGE}',
-            ['size' => 12, 'name' => 'Calibri'],
-            ['alignment' => Jc::RIGHT]
-        );
+       $this->wordHelper->addStandardHeader($section);
 
         $section->addTextBreak(2);
 
@@ -94,22 +56,22 @@ class PageDescriptionService
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'restart'])->addText('Description géographique', ['bold' => true, 'name' => 'Calibri']);
         $table->addCell(3000)->addText('Arrondissement', ['bold' => true, 'name' => 'Calibri']);
-        $table->addCell(3000)->addText($data['ARRONDISSEMENT'], ['name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['data']['ARRONDISSEMENT'], ['name' => 'Calibri']);
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
         $table->addCell(3000)->addText('Commune', ['bold' => true, 'name' => 'Calibri']);
-        $table->addCell(3000)->addText($data['COMMUNE'], ['name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['data']['COMMUNE'], ['name' => 'Calibri']);
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
         $table->addCell(3000)->addText('Département', ['bold' => true, 'name' => 'Calibri']);
-        $table->addCell(3000)->addText($data['DEPARTEMENT'], ['name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['data']['DEPARTEMENT'], ['name' => 'Calibri']);
 
         $table->addRow();
         $table->addCell(3000, ['vMerge' => 'continue']);
         $table->addCell(3000)->addText('Type de zone (ARCEP)', ['bold' => true, 'name' => 'Calibri']);
-        $table->addCell(3000)->addText($data['TYPE_DE_ZONE'] ?? ($data['TYPE DE ZONE'] ?? ''), ['name' => 'Calibri']);
+        $table->addCell(3000)->addText($data['data']['TYPE_DE_ZONE'] ?? ($data['data']['TYPE DE ZONE'] ?? ''), ['name' => 'Calibri']);
 
         // --- Cartographie de la zone ---
         $table->addRow();

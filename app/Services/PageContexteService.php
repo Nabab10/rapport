@@ -30,46 +30,8 @@ class PageContexteService
             'marginRight' => 1200,
         ]);
 
-
-        $header = $section->addHeader();
-        $headerTable = $header->addTable([
-            'width' => 9500,
-            'unit' => TblWidth::TWIP,
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $headerTable->addRow();
-
-        // Cellule gauche : logo
-        $cellLogo = $headerTable->addCell(7000, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        if (file_exists(storage_path('app/public/delcom.png'))) {
-            $cellLogo->addImage(
-                storage_path('app/public/delcom.png'),
-                [
-                    'width' => 110,
-                    'alignment' => Jc::LEFT,
-                    'wrappingStyle' => 'inline',
-                    'ratio' => true,
-                ]
-            );
-        } else {
-            $cellLogo->addText('(Logo manquant)', ['italic' => true, 'size' => 10]);
-        }
-
-
-        // Cellule droite : pagination
-        $cellPage = $headerTable->addCell(2500, [
-            'borderSize' => 0,
-            'borderColor' => 'FFFFFF',
-        ]);
-        $cellPage->addPreserveText(
-            '{PAGE}',
-            ['size' => 12, 'name' => 'Calibri'],
-            ['alignment' => Jc::RIGHT]
-        );
+       
+        $this->wordHelper->addStandardHeader($section);
 
         $section->addTextBreak(3);
 
@@ -96,10 +58,10 @@ class PageContexteService
         $section->addTextBreak(1);
 
         // Paragraphe dynamique
-        $client = $data['CLIENT'] ?? 'Client';
-        $arrondissement = $data['ARRONDISSEMENT'] ?? 'Arrondissement';
-        $commune = $data['COMMUNE'] ?? 'Commune';
-        $departement = $data['DEPARTEMENT'] ?? 'Département';
+        $client = $data['data']['CLIENT'] ?? 'Client';
+        $arrondissement = $data['data']['ARRONDISSEMENT'] ?? 'Arrondissement';
+        $commune = $data['data']['COMMUNE'] ?? 'Commune';
+        $departement = $data['data']['DEPARTEMENT'] ?? 'Département';
 
         $texte3 = 'L’objectif de ce document est de présenter les résultats des mesures de qualité de service du réseau mobile de ' . strtoupper($client) .
             ', effectuées dans l’arrondissement de ' . strtoupper($arrondissement) .
@@ -130,10 +92,10 @@ class PageContexteService
         ]);
 
         // Récupération des données dynamiques
-        $objetCampagne = $data['OBJET DE LA CAMPAGNE'] ?? 'Objet non défini';
-        $operateur = $data['OPERATEUR CONCERNE'] ?? 'Opérateur non défini';
-        $dateMesures = $data['DATE DES MESURES'] ?? 'Date non définie';
-        $trancheHoraires = $data['TRANCHE HORAIRE DES MESURES'] ?? [];
+        $objetCampagne = $data['data']['OBJET DE LA CAMPAGNE'] ?? 'Objet non défini';
+        $operateur = $data['data']['OPERATEUR CONCERNE'] ?? 'Opérateur non défini';
+        $dateMesures = $data['data']['DATE DES MESURES'] ?? 'Date non définie';
+        $trancheHoraires = $data['data']['TRANCHE HORAIRE DES MESURES'] ?? [];
 
         // Ligne 1 - Objet de la campagne
         $table->addRow();

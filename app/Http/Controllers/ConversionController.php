@@ -8,12 +8,13 @@ use App\Models\Rapport;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\PhpWord;
-use Illuminate\Support\Facades\DB;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
 use App\Services\ExcelDataService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Services\ImageUploadService;
 use App\Services\RapportWordService;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
 
 class ConversionController extends Controller
 {
@@ -48,10 +49,6 @@ class ConversionController extends Controller
             'niveau_champ_4g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
             'niveau_champ_4g_800' => 'required|image|mimes:jpg,jpeg,png|max:10240',
 
-            "graphique_2g" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "graphique_3g" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "graphique_4g" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "graphique_4g_800" => "required|image|mimes:jpg,jpeg,png|max:10240",
 
             // Histogrammes Service Voix
             "histo_voix_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
@@ -108,25 +105,6 @@ class ConversionController extends Controller
             'niveau_champ_4g_800.max' => 'Le niveau de champ 4G (800 MHz) ne doit pas dépasser 10 Mo.',
             'niveau_champ_4g_800.required' => "L'image du niveau de champ 4G (800 MHz) est obligatoire.",
 
-            'graphique_2g.image' => 'Le graphique 2G doit être une image.',
-            'graphique_2g.mimes' => 'Le graphique 2G doit être au format JPG, JPEG ou PNG.',
-            'graphique_2g.max' => 'Le graphique 2G ne doit pas dépasser 10 Mo.',
-            'graphique_2g.required' => "L'image du graphique 2G est obligatoire.",
-
-            'graphique_3g.image' => 'Le graphique 3G doit être une image.',
-            'graphique_3g.mimes' => 'Le graphique 3G doit être au format JPG, JPEG ou PNG.',
-            'graphique_3g.max' => 'Le graphique 3G ne doit pas dépasser 10 Mo.',
-            'graphique_3g.required' => "L'image du graphique 3G est obligatoire.",
-
-            'graphique_4g.image' => 'Le graphique 4G doit être une image.',
-            'graphique_4g.mimes' => 'Le graphique 4G doit être au format JPG, JPEG ou PNG.',
-            'graphique_4g.max' => 'Le graphique 4G ne doit pas dépasser 10 Mo.',
-            'graphique_4g.required' => "L'image du graphique 4G est obligatoire.",
-
-            'graphique_4g_800.image' => 'Le graphique 4G (800 MHz) doit être une image.',
-            'graphique_4g_800.mimes' => 'Le graphique 4G (800 MHz) doit être au format JPG, JPEG ou PNG.',
-            'graphique_4g_800.max' => 'Le graphique 4G (800 MHz) ne doit pas dépasser 10 Mo.',
-            'graphique_4g_800.required' => "L'image du graphique 4G (800 MHz) est obligatoire.",
 
             // Messages pour histogrammes Service Voix
             'histo_voix_reussi.required' => "L'histogramme des communications réussies est obligatoire.",
@@ -160,6 +138,8 @@ class ConversionController extends Controller
 
             $imagePaths = $this->imageUploadService->uploadImages($request);
             $extractedData = $this->excelDataService->loadAndExtractData($request->file('excel_file')->getPathname());
+            // dd($extractedData);
+
 
             if (!empty($extractedData['general']['errors'])) {
                 return response()->json([
@@ -172,10 +152,10 @@ class ConversionController extends Controller
             $this->rapportWordService->generateDocument($phpWord, $extractedData['general'], $imagePaths, $extractedData);
 
             // Génération du nom du fichier 
-            $client = strtoupper($extractedData['general']['CLIENT']);
-            $arr = strtoupper($extractedData['general']['ARRONDISSEMENT']);
-            $comm = strtoupper($extractedData['general']['COMMUNE']);
-            $dep = strtoupper($extractedData['general']['DEPARTEMENT']);
+            $client = strtoupper($extractedData['general']['data']['CLIENT']);
+            $arr = strtoupper($extractedData['general']['data']['ARRONDISSEMENT']);
+            $comm = strtoupper($extractedData['general']['data']['COMMUNE']);
+            $dep = strtoupper($extractedData['general']['data']['DEPARTEMENT']);
             $clean = fn($string) => preg_replace('/[\/\\\:\*\?"<>\|]/', '', $string);
             $fileName = "RAPPORT {$clean($client)} {$clean($arr)} {$clean($comm)} {$clean($dep)}.docx";
             $filePath = storage_path("app/public/$fileName");
@@ -193,9 +173,18 @@ class ConversionController extends Controller
             ]);
         } catch (Exception $e) {
             DB::rollBack();
+
+            
+            Log::error('Erreur lors de la génération du rapport', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+                'request_data' => $request->all(), 
+            ]);
+
             return response()->json([
                 'message' => 'Une erreur est survenue lors de la génération du rapport.',
-                'error' => $e->getMessage(),
             ], 500);
         }
     }

@@ -42,6 +42,7 @@ class ExcelDataService
 
     private function extractGeneralData(): array
     {
+       
         $data = [];
         $errors = [];
 
@@ -159,8 +160,8 @@ class ExcelDataService
             $data['POINTS_STATIQUES'] = $pointsStatiques;
         }
 
-
-        return [
+         
+        return [ 
             'data' => $data,
             'errors' => $errors,
         ];
@@ -174,28 +175,45 @@ class ExcelDataService
      */
     private function extractCouvertureData(): array
     {
-        $couvertureRows = [
-            '2G' => 68,
-            '3G' => 74,
-            '4G' => 79,
-            '4G (800 MHz)' => 85,
-        ];
         $couvertureData = [];
-        foreach ($couvertureRows as $techno => $row) {
-            $niveauSignal = $this->sheet->getCell("A$row")->getCalculatedValue();
-            $tauxCouverture = $this->sheet->getCell("B$row")->getCalculatedValue();
-            $seuilArcep = $this->sheet->getCell("C$row")->getCalculatedValue();
-            $conformite = $this->sheet->getCell("D$row")->getCalculatedValue();
+        $errors = [];
+        $startRow = 32;
+        $highestRow = $this->sheet->getHighestRow();
+
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $taux = $this->sheet->getCell("B$r")->getCalculatedValue(); // valeur décimale
+            $seuil = trim((string) $this->sheet->getCell("C$r")->getValue());
+            $conformite = trim((string) $this->sheet->getCell("D$r")->getValue());
+
+            // Stop si on atteint une ligne vide
+            if ($techno === '' && $taux === '' && $seuil === '' && $conformite === '') {
+                break;
+            }
+
+            // Données incomplètes
+            if ($techno === '' || $taux === '' || $seuil === '' || $conformite === '') {
+                $errors[] = "Ligne $r : Données de couverture incomplètes (Technologie=$techno, Taux=$taux, Seuil=$seuil, Conformité=$conformite).";
+                continue;
+            }
+
+            // Convertir la valeur décimale en pourcentage exact avec 2 chiffres après la virgule
+            if (is_numeric($taux)) {
+                $taux = number_format($taux * 100, 2) . ' %';
+            }
 
             $couvertureData[$techno] = [
-                'Niveau de signal' => $niveauSignal,
-                "Taux de couverture $techno" => $tauxCouverture,
-                'Seuil ARCEP' => $seuilArcep,
-                'Conformité' => $conformite,
+                "Taux de couverture" => $taux,
+                "Seuil ARCEP" => $seuil,
+                "Conformité" => $conformite,
             ];
         }
+
         return $couvertureData;
     }
+
+
+
 
     /**
      * Extrait les données du service Voix

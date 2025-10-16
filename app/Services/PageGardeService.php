@@ -47,11 +47,11 @@ class PageGardeService
 
         // Contenu
         $section->addTextBreak(20);
-        $arrondissement = $data['ARRONDISSEMENT'] ?? '';
-        $commune = $data['COMMUNE'] ?? '';
-        $departement = $data['DEPARTEMENT'] ?? '';
-        $client = $data['CLIENT'] ?? '';
-        $dateDebut = $data['DATE DEBUT'] ?? date('d/m/Y');
+        $arrondissement = $data['data']['ARRONDISSEMENT'] ?? '';
+        $commune = $data['data']['COMMUNE'] ?? '';
+        $departement = $data['data']['DEPARTEMENT'] ?? '';
+        $client = $data['data']['CLIENT'] ?? '';
+        $dateDebut = $data['data']['DATE DEBUT'] ?? date('d/m/Y');
 
         // Titre complet
         $titre = 'RAPPORT DE CAMPAGNE DE MESURES DE CONTRÔLES DE COUVERTURE ' .
