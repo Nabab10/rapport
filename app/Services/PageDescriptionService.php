@@ -122,7 +122,6 @@ class PageDescriptionService
         } else {
             $cell->addText('(Image manquante)', ['name' => 'Arial']);
         }
-        $section->addTextBreak(4);
         $this->wordHelper->addFooter($section);
        
     }

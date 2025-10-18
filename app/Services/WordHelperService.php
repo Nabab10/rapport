@@ -69,6 +69,14 @@ class WordHelperService
     {
         $footer = $section->addFooter();
 
+        // Bordure supérieure
+        $footer->addText('', [], [
+            'borderTopSize' => 12,
+            'borderTopColor' => '000000',
+        ]);
+
+        $footer->addTextBreak(1);
+
         $footer->addText(
             'DELCOM GROUP TECHNOLOGY SARL / RC : RB/COT/22 B 5018 / IFU : 3202204357894',
             ['size' => 9, 'name' => 'Arial', 'bold' => true],
@@ -87,6 +95,7 @@ class WordHelperService
             ['alignment' => Jc::CENTER]
         );
     }
+
 
     /**
      * Crée un tableau standard avec en-têtes

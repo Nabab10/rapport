@@ -45,7 +45,7 @@ class PageIndicateursService
 
         // ===== ZONE =====
         $zone = strtoupper((string) ($data['data']['TYPE DE ZONE'] ?? ($data['data']['TYPE_DE_ZONE'])));
-      
+
 
         $section->addText(
             "Les indicateurs de performance et les seuils d’une localité de type $zone définis par la décision N°2020-207/ARCEP/PT/SE/DJPC/DCT/GU du 17 juillet 2020 de l’ARCEP BENIN sont récapitulés dans le tableau suivant (UL : Upload / DL : Download) :",
@@ -73,7 +73,9 @@ class PageIndicateursService
         $table->addCell(2500, $cellCenter)->addText('Services', $headerStyle, $center);
         $table->addCell(4500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
         $table->addCell(4500, $cellCenter)->addText('Définition', $headerStyle, $center);
-        $table->addCell(3000, $cellCenter)->addText('Taux de couverture géographique', $headerStyle, $center);
+        $table->addCell(3000, $cellCenter)
+            ->addText("Seuils 2022 {$zone} Tcg : Taux de couverture géographique", $headerStyle, $center);
+
 
         // ===== LISTES FIXES =====
         $definitions = [
@@ -97,8 +99,6 @@ class PageIndicateursService
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Downlink',
             'Volume de données écoulé par unité de temps pour un nombre de sessions en Uplink',
         ];
-
-
 
         $tcgZones = [
             'ZONE 1' => [
@@ -168,6 +168,7 @@ class PageIndicateursService
 
 
         $zone = strtoupper(trim($data['data']['TYPE DE ZONE']));
+      
         $tcg = $tcgZones[$zone];
 
         // ===== STRUCTURE DES LIGNES =====
@@ -202,60 +203,81 @@ class PageIndicateursService
             $service = $block[0];
             $indicateurs = $block[1];
 
-            // Nombre de lignes pour ce service
             $numIndicateurs = count($indicateurs);
 
             foreach ($indicateurs as $i => $indicateur) {
-                // Échapper les caractères spéciaux
                 $indicateur = htmlspecialchars(strip_tags(str_replace('<', 'moins de', $indicateur)));
 
                 $row = $table->addRow(500);
 
+                // Style commun pour toutes les cellules
+                $cellStyle = ['valign' => 'center']; // centrage vertical
+                $textStyle = ['name' => 'Arial', 'size' => 10];
+                $textAlign = ['alignment' => Jc::CENTER]; // centrage horizontal
+
                 // N° avec vMerge
                 if ($i === 0) {
-                    $row->addCell(500, ['vMerge' => 'restart'])
-                        ->addText($numero, ['name' => 'Arial', 'size' => 10], ['alignment' => Jc::CENTER]);
+                    $row->addCell(500, array_merge($cellStyle, ['vMerge' => 'restart']))
+                        ->addText($numero, $textStyle, $textAlign);
                 } else {
-                    $row->addCell(500, ['vMerge' => 'continue']);
+                    $row->addCell(500, array_merge($cellStyle, ['vMerge' => 'continue']));
                 }
 
                 // Services avec vMerge
                 if ($i === 0) {
-                    $row->addCell(1500, ['vMerge' => 'restart'])
-                        ->addText($service, ['name' => 'Arial', 'size' => 10]);
+                    $row->addCell(1500, array_merge($cellStyle, ['vMerge' => 'restart']))
+                        ->addText($service, $textStyle, $textAlign);
                 } else {
-                    $row->addCell(1500, ['vMerge' => 'continue']);
+                    $row->addCell(1500, array_merge($cellStyle, ['vMerge' => 'continue']));
                 }
 
-                // Indicateurs (pas de fusion)
-                $row->addCell(5500)->addText($indicateur, ['name' => 'Arial', 'size' => 10]);
+                // Indicateurs
+                $row->addCell(5500, $cellStyle)
+                    ->addText($indicateur, $textStyle, $textAlign);
 
-                // Définition (avec vérification de l’index)
+                // Définition
                 if (isset($definitions[$definitionIndex])) {
-                    $row->addCell(5500)->addText(
-                        htmlspecialchars(strip_tags($definitions[$definitionIndex])),
-                        ['name' => 'Arial', 'size' => 10]
-                    );
+                    $row->addCell(5500, $cellStyle)
+                        ->addText(
+                            htmlspecialchars(strip_tags($definitions[$definitionIndex])),
+                            $textStyle,
+                            $textAlign
+                        );
                 } else {
-                    $row->addCell(5500)->addText('-', ['name' => 'Arial', 'size' => 10]);
+                    $row->addCell(5500, $cellStyle)
+                        ->addText('-', $textStyle, $textAlign);
                 }
 
-                // Taux de couverture géographique (même logique)
+                // Taux de couverture géographique
                 if (isset($tcg[$definitionIndex])) {
-                    $row->addCell(2500)->addText(
-                        htmlspecialchars(strip_tags($tcg[$definitionIndex])),
-                        ['name' => 'Arial', 'size' => 10]
-                    );
+                    $row->addCell(2500, $cellStyle)
+                        ->addText(
+                            htmlspecialchars(strip_tags($tcg[$definitionIndex])),
+                            $textStyle,
+                            $textAlign
+                        );
                 } else {
-                    $row->addCell(2500)->addText('-', ['name' => 'Arial', 'size' => 10]);
+                    $row->addCell(2500, $cellStyle)
+                        ->addText('-', $textStyle, $textAlign);
                 }
-
 
                 $definitionIndex++;
             }
 
             $numero++;
         }
+
+
+        $section = $phpWord->addSection([
+            'orientation' => 'portrait',
+            'marginTop' => 1000,
+            'marginBottom' => 1000,
+            'marginLeft' => 1200,
+            'marginRight' => 1200,
+        ]);
+        $this->wordHelper->addStandardHeader($section);
+
+        $section->addTextBreak(2);
 
     }
 }
