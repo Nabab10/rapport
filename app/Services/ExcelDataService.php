@@ -42,13 +42,11 @@ class ExcelDataService
 
     private function extractGeneralData(): array
     {
-       
+
         $data = [];
         $errors = [];
 
-        // ===============================
-        // 🧾 Lecture des informations générales
-        // ===============================
+
         $data['CLIENT'] = trim((string) $this->sheet->getCell('B1')->getValue());
         $data['ARRONDISSEMENT'] = trim((string) $this->sheet->getCell('B2')->getValue());
         $data['COMMUNE'] = trim((string) $this->sheet->getCell('B3')->getValue());
@@ -160,57 +158,55 @@ class ExcelDataService
             $data['POINTS_STATIQUES'] = $pointsStatiques;
         }
 
-         
-        return [ 
+
+        return [
             'data' => $data,
             'errors' => $errors,
         ];
     }
 
-
-
-
     /**
      * Extrait les données de couverture (2G, 3G, 4G, 4G 800MHz)
      */
-    private function extractCouvertureData(): array
-    {
-        $couvertureData = [];
-        $errors = [];
-        $startRow = 32;
-        $highestRow = $this->sheet->getHighestRow();
+private function extractCouvertureData(): array
+{
+    $couvertureData = [];
+    $errors = [];
+    $startRow = 32;
+    $endRow = 35; 
 
-        for ($r = $startRow; $r <= $highestRow; $r++) {
-            $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
-            $taux = $this->sheet->getCell("B$r")->getCalculatedValue(); // valeur décimale
-            $seuil = trim((string) $this->sheet->getCell("C$r")->getValue());
-            $conformite = trim((string) $this->sheet->getCell("D$r")->getValue());
+    // Vérifier que la première ligne contient bien quelque chose
+    $firstTechno = trim((string) $this->sheet->getCell("A$startRow")->getValue());
+    $firstTaux = $this->sheet->getCell("B$startRow")->getCalculatedValue();
+    if ($firstTechno === '' || $firstTaux === '') {
+        $errors[] = "Erreur : les données de couverture ne commencent pas correctement à la ligne 32.";
+    }
 
-            // Stop si on atteint une ligne vide
-            if ($techno === '' && $taux === '' && $seuil === '' && $conformite === '') {
-                break;
-            }
+    for ($r = $startRow; $r <= $endRow; $r++) {
+        $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
+        $taux = $this->sheet->getCell("B$r")->getCalculatedValue();
 
-            // Données incomplètes
-            if ($techno === '' || $taux === '' || $seuil === '' || $conformite === '') {
-                $errors[] = "Ligne $r : Données de couverture incomplètes (Technologie=$techno, Taux=$taux, Seuil=$seuil, Conformité=$conformite).";
-                continue;
-            }
-
-            // Convertir la valeur décimale en pourcentage exact avec 2 chiffres après la virgule
-            if (is_numeric($taux)) {
-                $taux = number_format($taux * 100, 2) . ' %';
-            }
-
-            $couvertureData[$techno] = [
-                "Taux de couverture" => $taux,
-                "Seuil ARCEP" => $seuil,
-                "Conformité" => $conformite,
-            ];
+        // Si la ligne est vide, on arrête
+        if ($techno === '' && $taux === '') {
+            break;
         }
 
-        return $couvertureData;
+        // Conversion du taux en pourcentage
+        if (is_numeric($taux)) {
+            $taux = number_format($taux * 100, 2) . ' %';
+        }
+
+        $couvertureData[$techno] = [
+            "Taux de couverture" => $taux,
+        ];
     }
+
+    return ['data' => $couvertureData, 'errors' => $errors];
+}
+
+
+
+
 
 
 

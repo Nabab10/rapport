@@ -266,18 +266,5 @@ class PageIndicateursService
 
             $numero++;
         }
-
-
-        $section = $phpWord->addSection([
-            'orientation' => 'portrait',
-            'marginTop' => 1000,
-            'marginBottom' => 1000,
-            'marginLeft' => 1200,
-            'marginRight' => 1200,
-        ]);
-        $this->wordHelper->addStandardHeader($section);
-
-        $section->addTextBreak(2);
-
     }
 }
