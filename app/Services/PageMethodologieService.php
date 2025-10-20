@@ -19,7 +19,7 @@ class PageMethodologieService
     /**
      * Génère la méthodologie
      */
-    public function pageMethodologie($phpWord)
+    public function pageMethodologie($phpWord, $data)
     {
         // Nouvelle section
         $section = $phpWord->addSection([
@@ -94,67 +94,49 @@ class PageMethodologieService
         $tableStyle = [
             'borderSize' => 6,
             'borderColor' => '000000',
-            'cellMargin' => 80,
+            'cellMargin' => 100, // réduit un peu l'espace intérieur
             'alignment' => Jc::CENTER,
         ];
         $cellStyle = ['valign' => 'center'];
 
+        // Création du tableau
         $table = $section->addTable($tableStyle);
 
-        // ===== Ligne 1 ===== En-têtes
-        $table->addRow(900);
-        $table->addCell(2000)->addText('Tests / Services', ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500)->addText('Réseau 2G', ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500)->addText('Réseau 3G', ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500)->addText('Réseau 4G', ['bold' => true], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000)->addText('Mode de mesures', ['bold' => true], ['alignment' => Jc::CENTER]);
+        // ===== Ligne 1 ===== En-têtes (hauteur réduite, texte légèrement plus grand)
+        $table->addRow(700); // hauteur réduite
+        $table->addCell(2000)->addText('Tests / Services', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 2G', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 3G', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
+        $table->addCell(1500)->addText('Réseau 4G', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
+        $table->addCell(2000)->addText('Mode de mesures', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
 
-        // ===== Ligne 2 ===== Couverture
-        $table->addRow(600);
-        $table->addCell(2000)->addText('Couverture', ['bold' => true], ['alignment' => Jc::LEFT]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000, ['vMerge' => 'restart', 'valign' => 'center'])->addText('Dynamique', [], ['alignment' => Jc::CENTER]);
+        // ===== Lignes suivantes ===== Contenu (hauteur réduite, texte légèrement plus grand)
+        $rows = [
+            ['Couverture', ['✔', '✔', '✔'], 'Dynamique'],
+            ['Voix', ['✔', '✔', ''], ''],
+            ['SMS', ['✔', '✔', ''], ''],
+            ['HTTP', ['', '✔', '✔'], 'Statique'],
+            ['FTP', ['', '✔', '✔'], ''],
+        ];
+        $arrondissement = $data['data']['ARRONDISSEMENT'];
+        $commune = $data['data']['COMMUNE'];
+        $type = $data['data']['TYPE DE ZONE'];
 
-        // ===== Ligne 3 ===== Voix
-        $table->addRow(600);
-        $table->addCell(2000)->addText('Voix', ['bold' => true], ['alignment' => Jc::LEFT]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
-        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000, ['vMerge' => 'continue']);
-
-        // ===== Ligne 4 ===== SMS
-        $table->addRow(600);
-        $table->addCell(2000)->addText('SMS', ['bold' => true], ['alignment' => Jc::LEFT]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
-        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000, ['vMerge' => 'continue']);
-
-        // ===== Ligne 5 ===== HTTP (Statique)
-        $table->addRow(600);
-        $table->addCell(2000)->addText('HTTP', ['bold' => true], ['alignment' => Jc::LEFT]);
-        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000, ['vMerge' => 'restart', 'valign' => 'center'])->addText('Statique', [], ['alignment' => Jc::CENTER]);
-
-        // ===== Ligne 6 ===== FTP (Statique)
-        $table->addRow(600);
-        $table->addCell(2000)->addText('FTP', ['bold' => true], ['alignment' => Jc::LEFT]);
-        $table->addCell(1500, $cellStyle)->addText('', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]); // Tous cochés pour 3G
-        $table->addCell(1500, $cellStyle)->addText('✔', [], ['alignment' => Jc::CENTER]);
-        $table->addCell(2000, ['vMerge' => 'continue']);
-
-
-
+        foreach ($rows as $index => $rowData) {
+            $table->addRow(500); // hauteur réduite pour toutes les lignes
+            $vMerge = ($rowData[2] !== '') ? 'restart' : 'continue'; // fusion verticale pour la colonne Mode de mesures
+            $table->addCell(2000)->addText($rowData[0], ['bold' => true, 'size' => 11], ['alignment' => Jc::LEFT]);
+            for ($i = 0; $i < 3; $i++) {
+                $table->addCell(1500, $cellStyle)->addText($rowData[1][$i], ['size' => 11], ['alignment' => Jc::CENTER]);
+            }
+            $table->addCell(2000, ['vMerge' => $vMerge, 'valign' => 'center'])
+                ->addText($rowData[2], ['size' => 11], ['alignment' => Jc::CENTER]);
+        }
 
         $section->addTextBreak(1);
-        $texte2 = 'Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. Le TOGBA de ABOMEY-CALAVI étant une localité de type ZONE 1, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.';
+        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. L'arrondissement de {$arrondissement} dans la commune de {$commune} étant une localité de type {$type}, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
         $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
+
 
         // Footer
         $this->wordHelper->addFooter($section);
