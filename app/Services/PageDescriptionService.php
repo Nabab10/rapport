@@ -93,7 +93,8 @@ class PageDescriptionService
         $table->addCell(3000)->addText('Noms', ['bold' => true, 'name' => 'Arial']);
         $table->addCell(3000)->addText('Latitude (°), Longitude (°)', ['bold' => true, 'name' => 'Arial']);
 
-        $points = $data['POINTS_STATIQUES'] ?? [];
+        $points = $data['data']['POINTS_STATIQUES'] ?? [];
+     
 
         if (!empty($points)) {
             foreach ($points as $p) {

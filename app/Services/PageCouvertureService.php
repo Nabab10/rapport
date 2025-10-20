@@ -21,7 +21,7 @@ class PageCouvertureService
      */
     public function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
-        // dd($couvertureData);
+
         // === Nouvelle section ===
         $section = $phpWord->addSection([
             'orientation' => 'portrait',
@@ -83,21 +83,27 @@ class PageCouvertureService
             'borderColor' => '000000',
             'cellMargin' => 80,
         ]);
-        $taux2G = $couvertureData['data']['2G']['Taux de couverture'] ?? '---';
-       
-        // En-tête du tableau
-        $table2G->addRow(500);
-        $table2G->addCell(3000)->addText("Niveau de signal", ['bold' => true, 'size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(3000)->addText("Taux de couverture 2G", ['bold' => true, 'size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(2500)->addText("Seuil ARCEP", ['bold' => true, 'size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(2500)->addText("Conformité", ['bold' => true, 'size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
 
-        // Ligne de données (temporaire)
-        $table2G->addRow(400);
-        $table2G->addCell(3000)->addText("------", ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(2500)->addText($taux2G, ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(2500)->addText("------", ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        $table2G->addCell(2500)->addText("------", ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+
+        $taux2GStr = $couvertureData['data']['2G']['Taux de couverture'] ?? '---';
+        $taux2G = is_string($taux2GStr) ? floatval(str_replace('%', '', $taux2GStr)) : 0;
+        $seuilARCEP = 90;
+        $conformite2G = ($taux2G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
+        $conformite2GColor = ($conformite2G === 'Conforme') ? '008000' : 'FF0000';
+
+
+        $table2G->addRow();
+        $table2G->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText('Taux de couverture 2G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+
+        $table2G->addRow();
+        $table2G->addCell(2500)->addText('RxLev > -87 dBm', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText($taux2GStr, ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText('≥ 90 %', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table2G->addCell(2500)->addText($conformite2G, ['size' => 10, 'name' => 'Arial', 'color' => $conformite2GColor], ['alignment' => Jc::CENTER]);
 
         $section->addTextBreak(3);
 
@@ -123,8 +129,31 @@ class PageCouvertureService
         $section->addText('- Tableau du taux de couverture 3G', ['bold' => true, 'size' => 11, 'name' => 'Arial']);
         $section->addTextBreak(1);
 
-        // 🔲 PLACEHOLDER : Tableau 3G à insérer ici
-        $section->addText('[TABLEAU TAUX DE COUVERTURE 3G ICI]', ['italic' => true, 'size' => 10, 'color' => '808080']);
+        $table3G = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'] ?? '---';
+        $taux3G = is_string($taux3GStr) ? floatval(str_replace('%', '', $taux3GStr)) : 0;
+        $seuilARCEP = 90;
+        $conformite3G = ($taux3G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
+        $conformite3GColor = ($conformite3G === 'Conforme') ? '008000' : 'FF0000';
+
+        $table3G->addRow();
+        $table3G->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText('Taux de couverture 2G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        $table3G->addRow();
+        $table3G->addCell(2500)->addText('RSCP > - 85 dBm', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText($taux3GStr, ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText('≥ 90 %', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table3G->addCell(2500)->addText($conformite3G, ['size' => 10, 'name' => 'Arial', 'color' => $conformite3GColor], ['alignment' => Jc::CENTER]);
+
+
         $section->addTextBreak(3);
 
         // =======================================================
@@ -149,7 +178,29 @@ class PageCouvertureService
         $section->addTextBreak(1);
 
 
-        $section->addText('[TABLEAU TAUX DE COUVERTURE 4G ICI]', ['italic' => true, 'size' => 10, 'color' => '808080']);
+        $table4G = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+
+        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'] ?? '---';
+        $taux4G = is_string($taux4GStr) ? floatval(str_replace('%', '', $taux4GStr)) : 0;
+        $seuilARCEP = 90;
+        $conformite4G = ($taux4G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
+        $conformite4GColor = ($conformite4G === 'Conforme') ? '008000' : 'FF0000';
+
+        $table4G->addRow();
+        $table4G->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText('Taux de couverture 2G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        $table4G->addRow();
+        $table4G->addCell(2500)->addText('RSRP > - 90 dBm', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText($taux4GStr, ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText('≥ 90 %', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G->addCell(2500)->addText($conformite4G, ['size' => 10, 'name' => 'Arial', 'color' => $conformite4GColor], ['alignment' => Jc::CENTER]);
         $section->addTextBreak(3);
 
         // =======================================================
@@ -173,11 +224,29 @@ class PageCouvertureService
         $section->addText('- Tableau du taux de couverture 4G (800 MHz)', ['bold' => true, 'size' => 11, 'name' => 'Arial']);
         $section->addTextBreak(1);
 
-        // 🔲 PLACEHOLDER : Tableau 4G 800 MHz à insérer ici
-        $section->addText('[TABLEAU TAUX DE COUVERTURE 4G (800 MHz) ICI]', ['italic' => true, 'size' => 10, 'color' => '808080']);
-        $section->addTextBreak(3);
+        $table4G_800 = $section->addTable([
+            'borderSize' => 12,
+            'borderColor' => '000000',
+            'cellMargin' => 80,
+        ]);
+      
 
-        // === Pied de page ===
+        $taux4G_800Str = $couvertureData['data']['4G 800']['Taux de couverture'] ?? '---';
+    
+        $table4G_800->addRow();
+        $table4G_800->addCell(2500)->addText('Niveau de signal', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText('Taux de couverture 2G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        $table4G_800->addRow();
+        $table4G_800->addCell(2500)->addText('RSRP > - 90 dBm', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText($taux4G_800Str, ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText('-', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $table4G_800->addCell(2500)->addText('-', ['size' => 10, 'name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        $section->addTextBreak(3);;
+
+       
         $this->wordHelper->addFooter($section);
     }
 

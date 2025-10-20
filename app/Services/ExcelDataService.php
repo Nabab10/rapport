@@ -168,46 +168,41 @@ class ExcelDataService
     /**
      * Extrait les données de couverture (2G, 3G, 4G, 4G 800MHz)
      */
-private function extractCouvertureData(): array
-{
-    $couvertureData = [];
-    $errors = [];
-    $startRow = 32;
-    $endRow = 35; 
+    private function extractCouvertureData(): array
+    {
+        $couvertureData = [];
+        $errors = [];
+        $startRow = 32;
+        $endRow = 35;
 
-    // Vérifier que la première ligne contient bien quelque chose
-    $firstTechno = trim((string) $this->sheet->getCell("A$startRow")->getValue());
-    $firstTaux = $this->sheet->getCell("B$startRow")->getCalculatedValue();
-    if ($firstTechno === '' || $firstTaux === '') {
-        $errors[] = "Erreur : les données de couverture ne commencent pas correctement à la ligne 32.";
-    }
-
-    for ($r = $startRow; $r <= $endRow; $r++) {
-        $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
-        $taux = $this->sheet->getCell("B$r")->getCalculatedValue();
-
-        // Si la ligne est vide, on arrête
-        if ($techno === '' && $taux === '') {
-            break;
+        // Vérifier que la première ligne contient bien quelque chose
+        $firstTechno = trim((string) $this->sheet->getCell("A$startRow")->getValue());
+        $firstTaux = $this->sheet->getCell("B$startRow")->getCalculatedValue();
+        if ($firstTechno === '' || $firstTaux === '') {
+            $errors[] = "Erreur : les données de couverture ne commencent pas correctement à la ligne 32.";
         }
 
-        // Conversion du taux en pourcentage
-        if (is_numeric($taux)) {
-            $taux = number_format($taux * 100, 2) . ' %';
+        for ($r = $startRow; $r <= $endRow; $r++) {
+            $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $taux = $this->sheet->getCell("B$r")->getCalculatedValue();
+
+            // Si la ligne est vide, on arrête
+            if ($techno === '' && $taux === '') {
+                break;
+            }
+
+            // Conversion du taux en pourcentage
+            if (is_numeric($taux)) {
+                $taux = number_format($taux * 100, 2) . ' %';
+            }
+
+            $couvertureData[$techno] = [
+                "Taux de couverture" => $taux,
+            ];
         }
 
-        $couvertureData[$techno] = [
-            "Taux de couverture" => $taux,
-        ];
+        return ['data' => $couvertureData, 'errors' => $errors];
     }
-
-    return ['data' => $couvertureData, 'errors' => $errors];
-}
-
-
-
-
-
 
 
 
@@ -217,24 +212,50 @@ private function extractCouvertureData(): array
     private function extractVoixData(): array
     {
         $voixData = [];
-        $startRow = 95;
+        $errors = [];
+
+        $headerRow = 39;
+        $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = $startRow + 1; $r <= $highestRow; $r++) {
-            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
+        // Vérification des en-têtes réelles dans le fichier
+        $serviceHeader = trim((string) $this->sheet->getCell("A{$headerRow}")->getValue());
+        $nombreHeader = trim((string) $this->sheet->getCell("B{$headerRow}")->getValue());
+        $tauxHeader = trim((string) $this->sheet->getCell("C{$headerRow}")->getValue());
+
+        if (
+            strtolower($serviceHeader) !== 'service voix' ||
+            strtolower($nombreHeader) !== 'nombre' ||
+            strtolower($tauxHeader) !== 'taux/valeur'
+        ) {
+            $errors[] = "Les en-têtes attendues ('Service Voix', 'Nombre', 'Taux/Valeur') ne sont pas présentes à la ligne 39.";
+            return ['data' => [], 'errors' => $errors];
+        }
+
+        // Lecture des lignes suivantes
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $nombre = trim((string) $this->sheet->getCell("B$r")->getValue());
+            $taux = trim((string) $this->sheet->getCell("C$r")->getValue());
+
+            if ($service === '' && $nombre === '' && $taux === '') {
                 break;
+            }
 
             $voixData[] = [
                 'Service Voix' => $service,
-                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
-                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+                'Nombre' => $nombre,
+                'Taux/Valeur' => $taux,
             ];
         }
-        return $voixData;
+
+        return [
+            'data' => $voixData,
+            'errors' => $errors,
+        ];
     }
+
+
 
     /**
      * Extrait les données du service SMS

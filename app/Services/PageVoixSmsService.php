@@ -22,7 +22,8 @@ class PageVoixSmsService
     public function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths)
     
     {
-        // Nouvelle section
+        dd($voixData);
+       
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
@@ -91,7 +92,7 @@ class PageVoixSmsService
 
         // Titre du tableau (Niveau 4) - Indentation 1080 twips
         $section->addText(
-            'Tableau des résultats du service Voix',
+            '- Tableau des résultats du service Voix',
             ['bold' => true, 'size' => 11, 'name' => 'Arial'],
             ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
         );
