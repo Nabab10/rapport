@@ -114,7 +114,6 @@ class PageVoixSmsService
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
         foreach ($voixData as $index => $row) {
-
             $service = htmlspecialchars(strip_tags((string) $row['Service Voix']));
             $nombre = htmlspecialchars(strip_tags((string) $row['Nombre']));
             $taux = htmlspecialchars(strip_tags((string) $row['Taux/Valeur']));

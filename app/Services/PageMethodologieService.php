@@ -122,6 +122,19 @@ class PageMethodologieService
         $commune = $data['data']['COMMUNE'];
         $type = $data['data']['TYPE DE ZONE'];
 
+        // Extraire le chiffre de la chaîne (ex : "ZONE 2" → 2)
+        preg_match('/\d+/', $type, $matches);
+        $zoneNum = isset($matches[0]) ? (int) $matches[0] : 0;
+
+        // Déterminer le nombre minimum de mesures selon le numéro de zone
+        $nombreMesures = match ($zoneNum) {
+            1 => 300,
+            2 => 150,
+            3 => 100,
+            default => 0,
+        };
+
+
         foreach ($rows as $index => $rowData) {
             $table->addRow(500); // hauteur réduite pour toutes les lignes
             $vMerge = ($rowData[2] !== '') ? 'restart' : 'continue'; // fusion verticale pour la colonne Mode de mesures
@@ -134,7 +147,9 @@ class PageMethodologieService
         }
 
         $section->addTextBreak(1);
-        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. L'arrondissement de {$arrondissement} dans la commune de {$commune} étant une localité de type {$type}, le nombre minimum de mesures (Services Voix et SMS) est de 300 mesures.";
+        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. L'arrondissement de {$arrondissement} dans la commune de {$commune} étant une localité de type {$type}, 
+        le nombre minimum de mesures (Services Voix et SMS) est de {$nombreMesures} mesures.";
+        
         $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
 
 
