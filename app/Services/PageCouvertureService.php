@@ -119,7 +119,6 @@ class PageCouvertureService
         );
 
         $section->addTextBreak(1);
-
         // Générer et insérer le graphique 2G
         $chartImage2G = $this->generateBarChart($taux2G, $tauxComplementaire, '2G', 'RxLevFull', '-87 dBm');
         if ($chartImage2G && file_exists($chartImage2G)) {

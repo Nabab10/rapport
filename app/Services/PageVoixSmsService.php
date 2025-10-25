@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Exception;
 use PhpOffice\PhpWord\PhpWord;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpWord\SimpleType\Jc;
@@ -20,17 +21,36 @@ class PageVoixSmsService
     /**
      * Génère les résultats Voix et SMS
      */
+
+    private function verifierConformite($value, $seuil)
+    {
+        if ($seuil === "-" || $value === "-") {
+            return "-";
+        }
+
+        $valueNumeric = floatval(str_replace([' ', ',', '%'], ['', '.', ''], $value));
+        $seuilNumeric = floatval(str_replace([' ', ',', '%'], ['', '.', ''], $seuil));
+
+        if (strpos($seuil, "≥") !== false) {
+            return $valueNumeric >= $seuilNumeric ? "Conforme" : "Non conforme";
+        }
+
+        if (strpos($seuil, "<") !== false) {
+            return $valueNumeric < $seuilNumeric ? "Conforme" : "Non conforme";
+        }
+
+        // Seuil numérique simple (ex: tentatives >= X)
+        return $valueNumeric >= $seuilNumeric ? "Conforme" : "Non conforme";
+    }
+
     public function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $imagePaths, $data)
     {
-
-
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,
             'marginLeft' => 1200,
             'marginRight' => 1200,
         ]);
-
 
         $header = $section->addHeader();
         $headerTable = $header->addTable([
@@ -104,6 +124,8 @@ class PageVoixSmsService
             'borderColor' => '000000',
             'cellMargin' => 80,
         ]);
+
+
         $seuilsArcep = [
             "Zone 1" => [
                 "Tentatives d’appels Voix" => "300",
@@ -130,12 +152,11 @@ class PageVoixSmsService
                 "MOS : Note requise" => "≥ 2,8",
             ],
         ];
+
         $typeZoneRaw = $data['data']['TYPE DE ZONE'] ?? '';
         $typeZone = ucfirst(strtolower(trim($typeZoneRaw)));
         $typeZone = str_replace('zone', 'Zone ', $typeZone);
         $seuils = $seuilsArcep[$typeZone];
-
-
 
         $extractedVoixData = collect($voixData['data']);
         $mosTaux = $extractedVoixData->firstWhere('Service Voix', "MOS : Note requise")['Taux'] ?? '-';
@@ -160,14 +181,37 @@ class PageVoixSmsService
 
         // Tableau final avec Nombre et Taux/Valeur
         $servicesVoix = [
-            "Tentatives d’appels Voix" => ['nombre' => $nbrTentatives, 'taux' => '-'],
-            "Taux de blocage des appels" => ['nombre' => $nbrBlocage, 'taux' => $tauxBlocage],
-            "Appels établis" => ['nombre' => $nbrEtablis, 'taux' => '-'],
-            "Taux de communications réussies" => ['nombre' => $nbreReussie, 'taux' => $tauxSucces],
-            "Taux de coupure des appels" => ['nombre' => $nbrCoupure, 'taux' => $tauxCoupure],
-            "MOS : Note requise" => ['nombre' => '-', 'taux' => $mosTaux],
+            "Tentatives d’appels Voix" => [
+                'nombre' => $nbrTentatives,
+                'taux' => '-',
+                'seuil' => $seuils["Tentatives d’appels Voix"] ?? '-',
+            ],
+            "Taux de blocage des appels" => [
+                'nombre' => $nbrBlocage,
+                'taux' => $tauxBlocage,
+                'seuil' => $seuils["Taux de blocage des appels"] ?? '-',
+            ],
+            "Appels établis" => [
+                'nombre' => $nbrEtablis,
+                'taux' => '-',
+                'seuil' => $seuils["Appels établis"] ?? '-',
+            ],
+            "Taux de communications réussies" => [
+                'nombre' => $nbreReussie,
+                'taux' => $tauxSucces,
+                'seuil' => $seuils["Taux de communications réussies"] ?? '-',
+            ],
+            "Taux de coupure des appels" => [
+                'nombre' => $nbrCoupure,
+                'taux' => $tauxCoupure,
+                'seuil' => $seuils["Taux de coupure des appels"] ?? '-',
+            ],
+            "MOS : Note requise" => [
+                'nombre' => '-',
+                'taux' => $mosTaux,
+                'seuil' => $seuils["MOS : Note requise"] ?? '-',
+            ],
         ];
-
         // En-têtes
         $table->addRow();
         $table->addCell(2500)->addText('Service Voix', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
@@ -176,179 +220,270 @@ class PageVoixSmsService
         $table->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
-
+        // Remplacer la boucle foreach par ceci :
         foreach ($servicesVoix as $label => $values) {
-            $seuil = $seuils[$label] ?? '-';
-            $nombre = $values['nombre'];
-            $taux = $values['taux'];
-            $table->addRow();
-            $table->addCell(2500)->addText($label, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText('-', ['size' => 10], ['alignment' => Jc::CENTER]);
+            try {
+                $row = $table->addRow();
+                $nombre = is_numeric($values['nombre']) ? (string) $values['nombre'] : (string) $values['nombre'];
+                $taux = (string) $values['taux'];
+                $seuil = htmlspecialchars((string) ($values['seuil'] ?? '-'), ENT_QUOTES | ENT_HTML5);
+                $conformite = $this->verifierConformite($taux === '-' ? $nombre : $taux, $seuil);
+
+                // Ajouter les cellules une par une avec gestion d'erreur
+                $row->addCell(2500)->addText(htmlspecialchars($label, ENT_QUOTES | ENT_HTML5), ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($conformite, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+            } catch (Exception $e) {
+                Log::error('Erreur lors de l\'ajout d\'une ligne au tableau', [
+                    'label' => $label,
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString()
+                ]);
+                continue;
+            }
         }
+        // Generate and add charts for voice metrics
+        $this->addVoiceChart($section, $tauxSucces, 'taux_reussite', '- Taux de communications réussies (appels réussis)');
+        $this->addVoiceChart($section, $tauxBlocage, 'taux_blocage', '- Taux de blocage des appels');
+        $this->addVoiceChart($section,  $tauxCoupure, 'taux_coupure', '- Taux de coupure des appels');
+        $this->addVoiceChart($section,   $mosTaux, 'mos', '- Note moyenne de MOS');
 
+        $section->addTextBreak(3);
 
-
-        // $section->addTextBreak(2);
-        // $section->addText(
-        //     "Histogramme du taux de communications réussies (appels réussis)",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-
-        // // --- Vérification et insertion de l'image uploadée ---
-        // if (!empty($imagePaths['histo_voix_reussi']) && file_exists($imagePaths['histo_voix_reussi'])) {
-        //     $section->addImage($imagePaths['histo_voix_reussi'], [
-        //         'width' => 200,
-        //         'wrappingStyle' => 'inline',
-        //         'alignment' => Jc::CENTER,
-        //     ]);
-        // } else {
-        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        // }
-
-        // $section->addTextBreak(2);
-        // // --- Histogramme du taux de blocage des appels ---
-        // $section->addText(
-        //     "Histogramme du taux de blocage des appels ",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-        // // --- Vérification et insertion de l'image uploadée ---
-        // if (!empty($imagePaths['histo_voix_blocage']) && file_exists($imagePaths['histo_voix_blocage'])) {
-        //     $section->addImage($imagePaths['histo_voix_blocage'], [
-        //         'width' => 200,
-        //         'wrappingStyle' => 'inline',
-        //         'alignment' => Jc::CENTER,
-        //     ]);
-        // } else {
-        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        // }
-
-        // $section->addTextBreak(2);
-        // // --- Histogramme du taux de coupure des appels  ---
-        // $section->addText(
-        //     "Histogramme du taux de coupure des appels  ",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-        // // --- Vérification et insertion de l'image uploadée ---
-        // if (!empty($imagePaths['histo_voix_coupure']) && file_exists($imagePaths['histo_voix_coupure'])) {
-        //     $section->addImage($imagePaths['histo_voix_coupure'], [
-        //         'width' => 200,
-        //         'wrappingStyle' => 'inline',
-        //         'alignment' => Jc::CENTER,
-        //     ]);
-        // } else {
-        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        // }
-        // $section->addTextBreak(2);
-        // // --- Histogramme du taux de coupure MOS  ---
-        // $section->addText(
-        //     "Histogramme de la note moyenne de MOS  ",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-        // // --- Vérification et insertion de l'image uploadée ---
-        // if (!empty($imagePaths['histo_voix_mos']) && file_exists($imagePaths['histo_voix_mos'])) {
-        //     $section->addImage($imagePaths['histo_voix_mos'], [
-        //         'width' => 200,
-        //         'wrappingStyle' => 'inline',
-        //         'alignment' => Jc::CENTER,
-        //     ]);
-        // } else {
-        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        // }
-
-        // $section->addTextBreak(3);
-
-        // // Sous-titre (Niveau 3) - Indentation 720 twips
-        // $section->addText(
-        //     '5.2.2 Service SMS',
-        //     ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
-        // );
-        // $section->addTextBreak(1);
-
-        // // Titre du tableau (Niveau 4) - Indentation 1080 twips
-        // $section->addText(
-        //     'Tableau des résultats du service SMS',
-        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
-        // );
-        // $section->addTextBreak(1);
-
-        // //   🔹 Tableau SMS
-        // $tableSms = $section->addTable([
-        //     'borderSize' => 12,
-        //     'borderColor' => '000000',
-        //     'cellMargin' => 80,
-        // ]);
-
-        // //   En-têtes
-        // $tableSms->addRow();
-        // $tableSms->addCell(2500)->addText('Service SMS', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        // $tableSms->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        // $tableSms->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        // $tableSms->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        // $tableSms->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-
-        // foreach ($smsData as $row) {
-        //     $service = htmlspecialchars(strip_tags((string) $row['Service SMS']));
-        //     $nombre = htmlspecialchars(strip_tags((string) $row['Nombre']));
-        //     $taux = htmlspecialchars(strip_tags((string) $row['Taux/Valeur']));
-        //     $seuil = htmlspecialchars(strip_tags((string) $row['Seuil ARCEP']));
-        //     $conf = htmlspecialchars(strip_tags((string) $row['Conformité']));
-
-        //     $color = match (strtolower($conf)) {
-        //         'conforme' => '008000',
-        //         'non conforme' => 'FF0000',
-        //         default => '000000'
-        //     };
-
-        //     $tableSms->addRow();
-        //     $tableSms->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $tableSms->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $tableSms->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $tableSms->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-        //     $tableSms->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        // }
-
-        // $section->addTextBreak(2);
-
-        // // --- Ajout du titre pour l'histogramme ---
-        // $section->addText(
-        //     "Histogramme du taux de succès d’envoi et de réception des SMS dans un délai inférieur à 6 s",
-        //     ['bold' => true, 'size' => 12],
-        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        // );
-
-
-        // // $section->addTextBreak(2);
-
-        // if (!empty($imagePaths['histo_sms_succes']) && file_exists($imagePaths['histo_sms_succes'])) {
-
-
-        //     $section->addImage(
-        //         $imagePaths['histo_sms_succes'],
-        //         [
-        //             'width' => 200,
-        //             'alignment' => Jc::CENTER,
-        //             'wrappingStyle' => 'inline'
-        //         ]
-        //     );
-        // } else {
-
-        //     $section->addText(
-        //         '(Histogramme SMS non disponible)',
-        //         ['italic' => true, 'color' => '808080', 'size' => 10],
-        //         ['alignment' => Jc::CENTER]
-        //     );
-        // }
-
+    
         // Pied de page
         $this->wordHelper->addFooter($section);
+    }
+
+    /**
+     * Generate and add a voice metric chart to the document
+     */
+    private function addVoiceChart($section, $value, $metricType, $title)
+    {
+        $section->addTextBreak(2);
+        $section->addText(
+            $title,
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::LEFT, 'spaceAfter' => 200]
+        );
+
+        // Nettoyer et convertir la valeur
+        $numericValue = is_numeric($value) 
+            ? floatval($value) 
+            : floatval(str_replace([' ', ',', '%'], ['', '.', ''], $value));
+        
+        // Générer le graphique
+        $chartFile = $this->generateVoiceChart($numericValue, $metricType);
+        
+        if ($chartFile && file_exists($chartFile)) {
+            try {
+                // Ajouter un délai pour s'assurer que le fichier est complètement écrit
+                usleep(500000); // 0.5 seconde de délai
+                
+                $section->addImage($chartFile, [
+                    'width' => 300,  
+                    'height' => 200, 
+                    'wrappingStyle' => 'inline',
+                    'alignment' => Jc::CENTER,
+                ]);
+            } catch (Exception $e) {
+                Log::error("Erreur lors de l'ajout du graphique: " . $e->getMessage());
+                Log::error("StackTrace: " . $e->getTraceAsString());
+                $section->addText('(Erreur de génération du graphique: ' . $e->getMessage() . ')', 
+                    ['name' => 'Arial', 'color' => 'FF0000'], 
+                    ['alignment' => Jc::CENTER]
+                );
+            }
+        } else {
+            Log::error("Le fichier du graphique n'a pas pu être généré ou n'existe pas: " . ($chartFile ?? 'null'));
+            $section->addText('(Erreur: impossible de générer le graphique)', 
+                ['name' => 'Arial', 'color' => 'FF0000'], 
+                ['alignment' => Jc::CENTER]
+            );
+        }
+    }
+    
+    /**
+     * Nettoie les fichiers temporaires des graphiques plus anciens qu'une heure
+     */
+    public function cleanupTempCharts()
+    {
+        $tempDir = storage_path('app/temp_charts');
+        if (file_exists($tempDir)) {
+            $files = glob($tempDir . '/voice_chart_*.png');
+            foreach ($files as $file) {
+                // Supprimer uniquement les fichiers plus anciens que 1 heure
+                if (filemtime($file) < time() - 3600) {
+                    @unlink($file);
+                }
+            }
+            Log::info("Nettoyage des fichiers temporaires des graphiques effectué");
+        }
+    }
+
+    /**
+     * Generate a voice metric chart using QuickChart
+     */
+    private function generateVoiceChart($numericValue, $metricType)
+    {
+        try {
+            Log::info("Génération du graphique pour $metricType avec la valeur: $numericValue");
+            
+            // Vérifier que la valeur est valide
+            if (!is_numeric($numericValue)) {
+                Log::error("Valeur non numérique pour $metricType: " . print_r($numericValue, true));
+                return null;
+            }
+
+            // Définir les seuils et les couleurs
+            $thresholds = [
+                'taux_reussite' => 95,  // 95% de taux de réussite
+                'taux_blocage' => 2,    // 2% de taux de blocage
+                'taux_coupure' => 2,    // 2% de taux de coupure
+                'mos' => 3.6            // Seuil MOS
+            ];
+            
+            $threshold = $thresholds[$metricType] ?? 0;
+            
+            // Définir les couleurs en fonction du type de métrique
+            $colors = [
+                'taux_reussite' => ['rgba(0, 176, 80, 0.8)', 'rgba(0, 128, 0, 0.8)'],  // Vert pour le succès
+                'taux_blocage' => ['rgba(255, 0, 0, 0.8)', 'rgba(200, 0, 0, 0.8)'],    // Rouge pour le blocage
+                'taux_coupure' => ['rgba(255, 165, 0, 0.8)', 'rgba(200, 120, 0, 0.8)'], // Orange pour les coupures
+                'mos' => ['rgba(0, 112, 192, 0.8)', 'rgba(0, 80, 160, 0.8)']           // Bleu pour le MOS
+            ];
+            
+            // Déterminer si la valeur est bonne en fonction du type de métrique
+            $isGood = in_array($metricType, ['taux_reussite', 'mos']) 
+                ? $numericValue >= $threshold 
+                : $numericValue <= $threshold;
+            
+            $barColor = $isGood ? $colors[$metricType][0] : 'rgba(200, 0, 0, 0.8)';
+            $borderColor = $isGood ? $colors[$metricType][1] : 'rgba(150, 0, 0, 0.8)';
+            
+            // Préparer les données pour le graphique
+            $labels = [
+                'taux_reussite' => 'Taux de réussite (%)',
+                'taux_blocage' => 'Taux de blocage (%)',
+                'taux_coupure' => 'Taux de coupure (%)',
+                'mos' => 'Score MOS'
+            ][$metricType];
+
+            $chartConfig = [
+                'type' => 'bar',
+                'data' => [
+                    'labels' => [$labels],
+                    'datasets' => [
+                        [
+                            'label' => $labels,
+                            'data' => [$numericValue],
+                            'backgroundColor' => [$barColor],
+                            'borderColor' => [$borderColor],
+                            'borderWidth' => 1
+                        ]
+                    ]
+                ],
+                'options' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => $labels,
+                        'fontSize' => 16
+                    ],
+                    'legend' => [
+                        'display' => false
+                    ],
+                    'scales' => [
+                        'yAxes' => [
+                            [
+                                'ticks' => [
+                                    'beginAtZero' => true,
+                                    'max' => $metricType === 'mos' ? 5 : 100,
+                                    'stepSize' => $metricType === 'mos' ? 0.5 : 10,
+                                    'fontSize' => 12
+                                ],
+                                'scaleLabel' => [
+                                    'display' => true,
+                                    'labelString' => $metricType === 'mos' ? 'Score' : 'Pourcentage (%)',
+                                    'fontSize' => 12
+                                ]
+                            ]
+                        ],
+                        'xAxes' => [
+                            [
+                                'ticks' => [
+                                    'fontSize' => 12
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ];
+
+            $chartConfigJson = json_encode($chartConfig);
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=800&height=500&backgroundColor=white';
+
+            // Création du répertoire s'il n'existe pas
+            $tempDir = storage_path('app/temp_charts');
+            if (!file_exists($tempDir)) {
+                if (!mkdir($tempDir, 0755, true)) {
+                    Log::error("Impossible de créer le répertoire: " . $tempDir);
+                    return null;
+                }
+            }
+
+            // Génération d'un nom de fichier unique
+            $tempFile = $tempDir . '/voice_chart_' . $metricType . '_' . time() . '_' . rand(1000, 9999) . '.png';
+            
+            // Téléchargement de l'image avec un timeout plus long
+            $context = stream_context_create([
+                'http' => ['timeout' => 30], // 30 secondes de timeout
+                'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+            ]);
+            
+            Log::info("Téléchargement du graphique depuis: " . $quickChartUrl);
+            $imageData = @file_get_contents($quickChartUrl, false, $context);
+
+            if ($imageData === false) {
+                $error = error_get_last();
+                Log::error("Erreur HTTP QuickChart pour {$metricType}: " . print_r($error, true));
+                return null;
+            }
+
+            // Vérifier que c'est bien une image
+            if (strpos($imageData, '{') === 0 || strpos($imageData, '<!DOCTYPE html>') === 0) {
+                Log::error("Réponse non-image reçue de QuickChart pour {$metricType}: " . substr($imageData, 0, 500));
+                return null;
+            }
+
+            // Vérifier la taille de l'image
+            if (strlen($imageData) < 100) { // Une image valide devrait faire plus de 100 octets
+                Log::error("L'image générée est trop petite (seulement " . strlen($imageData) . " octets)");
+                return null;
+            }
+
+            // Sauvegarder le fichier
+            $bytesWritten = file_put_contents($tempFile, $imageData);
+            if ($bytesWritten === false) {
+                Log::error("Impossible d'écrire dans le fichier: " . $tempFile);
+                return null;
+            }
+
+            // Vérifier que le fichier a bien été créé
+            if (!file_exists($tempFile) || filesize($tempFile) === 0) {
+                Log::error("Le fichier du graphique n'a pas été créé ou est vide: " . $tempFile);
+                return null;
+            }
+
+            Log::info("Graphique généré avec succès pour {$metricType} : {$tempFile} (" . filesize($tempFile) . " octets)");
+            return $tempFile;
+
+        } catch (Exception $e) {
+            Log::error("Erreur dans generateVoiceChart ({$metricType}): " . $e->getMessage());
+            Log::error("StackTrace: " . $e->getTraceAsString());
+            return null;
+        }
     }
 }
