@@ -24,7 +24,6 @@ class PageCouvertureService
      */
     public function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
-
         // === Nouvelle section ===
         $section = $phpWord->addSection([
             'orientation' => 'portrait',
@@ -87,8 +86,9 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-
-        $taux2GStr = $couvertureData['data']['2G']['Taux de couverture'] ?? '---';
+       
+        $taux2GStr = $couvertureData['data']['2G']['Taux de couverture'];
+       
         $taux2G = is_string($taux2GStr) ? floatval(str_replace('%', '', $taux2GStr)) : 0;
         $tauxComplementaire = 100 - $taux2G;
         $seuilARCEP = 90;
@@ -160,7 +160,7 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'] ?? '---';
+        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'] ;
         $taux3G = is_string($taux3GStr) ? floatval(str_replace('%', '', $taux3GStr)) : 0;
         $seuilARCEP = 90;
         $conformite3G = ($taux3G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
@@ -227,7 +227,7 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'] ?? '---';
+        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'] ;
         $taux4G = is_string($taux4GStr) ? floatval(str_replace('%', '', $taux4GStr)) : 0;
         $seuilARCEP = 90;
         $conformite4G = ($taux4G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
@@ -294,7 +294,7 @@ class PageCouvertureService
         ]);
 
 
-        $taux4G_800Str = $couvertureData['data']['4G 800']['Taux de couverture'] ?? '---';
+        $taux4G_800Str = $couvertureData['data']['4G 800']['Taux de couverture'] ;
         $taux4G_800 = is_string($taux4G_800Str) ? floatval(str_replace('%', '', $taux4G_800Str)) : 0;
 
         $table4G_800->addRow();

@@ -169,6 +169,7 @@ class PageIndicateursService
 
         $zone = strtoupper(trim($data['data']['TYPE DE ZONE']));
       
+      
         $tcg = $tcgZones[$zone];
 
         // ===== STRUCTURE DES LIGNES =====

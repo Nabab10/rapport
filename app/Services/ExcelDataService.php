@@ -69,9 +69,8 @@ class ExcelDataService
 // ===============================
         $requiredFields = [
             'CLIENT',
-            'COMMUNE',
             'ARRONDISSEMENT',
-            'DEPARTEMENT',
+            'COMMUNE',
             'DEPARTEMENT',
             'PAYS',
             'TYPE DE ZONE',
@@ -88,9 +87,10 @@ class ExcelDataService
         ];
 
         foreach ($requiredFields as $field) {
-            // On cherche la ligne où se trouve ce champ (dans la colonne A)
             $rowFound = null;
-            for ($r = 1; $r <= 20; $r++) {
+
+
+            for ($r = 4; $r <= 19; $r++) {
                 $cellKey = trim(strtoupper((string) $this->sheet->getCell('A' . $r)->getValue()));
                 if ($cellKey === strtoupper($field)) {
                     $rowFound = $r;
@@ -98,22 +98,20 @@ class ExcelDataService
                 }
             }
 
-            // Si la clé n'est pas trouvée
             if (!$rowFound) {
                 $errors[] = "Le champ obligatoire '{$field}' est manquant dans la colonne A.";
                 continue;
             }
 
-            // Si la clé existe mais la valeur (colonne B) est vide
+            // Récupération de la valeur en colonne B
             $value = trim((string) $this->sheet->getCell('B' . $rowFound)->getValue());
+            $data[$field] = $value;
             if ($value === '') {
                 $errors[] = "La valeur du champ '{$field}' (cellule B{$rowFound}) est vide.";
             }
         }
 
-        // ===============================
-        // Conversion des dates Excel si besoin
-        // ===============================
+        // Conversion des dates Excel numériques
         foreach (['DATE DEBUT', 'DATE FIN', 'DATE DES MESURES'] as $dateKey) {
             $value = $data[$dateKey] ?? null;
             if ($value && is_numeric($value)) {
@@ -131,7 +129,7 @@ class ExcelDataService
         $pointsStatiques = [];
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = 21; $r <= $highestRow; $r++) {
+        for ($r = 26; $r <= $highestRow; $r++) {
             $name = trim((string) $this->sheet->getCell('A' . $r)->getValue());
             $coords = trim((string) $this->sheet->getCell('B' . $r)->getValue());
 
@@ -172,8 +170,8 @@ class ExcelDataService
     {
         $couvertureData = [];
         $errors = [];
-        $startRow = 32;
-        $endRow = 35;
+        $startRow = 40;
+        $endRow = 43;
 
         // Vérifier que la première ligne contient bien quelque chose
         $firstTechno = trim((string) $this->sheet->getCell("A$startRow")->getValue());
@@ -204,8 +202,6 @@ class ExcelDataService
         return ['data' => $couvertureData, 'errors' => $errors];
     }
 
-
-
     /**
      * Extrait les données du service Voix
      */
@@ -214,38 +210,40 @@ class ExcelDataService
         $voixData = [];
         $errors = [];
 
-        $headerRow = 39;
+        $headerRow = 49;
         $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
 
-        // Vérification des en-têtes réelles dans le fichier
-        $serviceHeader = trim((string) $this->sheet->getCell("A{$headerRow}")->getValue());
-        $nombreHeader = trim((string) $this->sheet->getCell("B{$headerRow}")->getValue());
-        $tauxHeader = trim((string) $this->sheet->getCell("C{$headerRow}")->getValue());
+        // Vérification des en-têtes dans le fichier
+        $serviceHeader = strtolower(trim((string) $this->sheet->getCell("A{$headerRow}")->getValue()));
+        $nombreHeader = strtolower(trim((string) $this->sheet->getCell("B{$headerRow}")->getValue()));
+        $tauxHeader = strtolower(trim((string) $this->sheet->getCell("C{$headerRow}")->getValue())); // nouvelle colonne taux
 
         if (
-            strtolower($serviceHeader) !== 'service voix' ||
-            strtolower($nombreHeader) !== 'nombre' ||
-            strtolower($tauxHeader) !== 'taux/valeur'
+            !str_contains($serviceHeader, 'service voix') ||
+            !str_contains($nombreHeader, 'nombre') || 
+            !str_contains($tauxHeader, 'taux')
         ) {
-            $errors[] = "Les en-têtes attendues ('Service Voix', 'Nombre', 'Taux/Valeur') ne sont pas présentes à la ligne 39.";
+            $errors[] = "Les en-têtes attendues ('Service Voix', 'Nombre(s)', 'Taux') ne sont pas présentes à la ligne 49.";
             return ['data' => [], 'errors' => $errors];
         }
 
-        // Lecture des lignes suivantes
+        // Lecture des données
         for ($r = $startRow; $r <= $highestRow; $r++) {
             $service = trim((string) $this->sheet->getCell("A$r")->getValue());
             $nombre = trim((string) $this->sheet->getCell("B$r")->getValue());
-            $taux = trim((string) $this->sheet->getCell("C$r")->getValue());
+            $taux = trim((string) $this->sheet->getCell("C$r")->getValue()); // on récupère la colonne taux
 
+            // Fin lorsque la ligne est totalement vide
             if ($service === '' && $nombre === '' && $taux === '') {
                 break;
             }
 
+            // Ajout dans le tableau, taux uniquement pour MOS
             $voixData[] = [
                 'Service Voix' => $service,
-                'Nombre' => $nombre,
-                'Taux/Valeur' => $taux,
+                'Nombre' => $nombre !== '' ? $nombre : '-',
+                'Taux' => $service === 'MOS : Note requise' ? $taux : '-',
             ];
         }
 
@@ -254,7 +252,6 @@ class ExcelDataService
             'errors' => $errors,
         ];
     }
-
 
 
     /**

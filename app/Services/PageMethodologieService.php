@@ -147,8 +147,7 @@ class PageMethodologieService
         }
 
         $section->addTextBreak(1);
-        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. L'arrondissement de {$arrondissement} dans la commune de {$commune} étant une localité de type {$type}, 
-        le nombre minimum de mesures (Services Voix et SMS) est de {$nombreMesures} mesures.";
+        $texte2 = "Le nombre minimum de mesures (Services Voix et SMS) est réparti proportionnellement à la densité de la population de chaque arrondissement (Zone 1, 2 ou 3) et est fourni dans le protocole de réalisation des mesures de l’ARCEP BENIN. L'arrondissement de {$arrondissement} dans la commune de {$commune} étant une localité de type {$type},le nombre minimum de mesures (Services Voix et SMS) est de {$nombreMesures} mesures.";
         
         $section->addText($texte2, ['size' => 13, 'name' => 'Calibri'], ['alignment' => Jc::BOTH]);
 

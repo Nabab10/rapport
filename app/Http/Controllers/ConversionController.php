@@ -138,9 +138,7 @@ class ConversionController extends Controller
 
             $imagePaths = $this->imageUploadService->uploadImages($request);
             $extractedData = $this->excelDataService->loadAndExtractData($request->file('excel_file')->getPathname());
-            // dd($extractedData);
-
-
+        
             if (!empty($extractedData['general']['errors'])) {
                 return response()->json([
                     'status' => 'error',
@@ -173,8 +171,6 @@ class ConversionController extends Controller
             ]);
         } catch (Exception $e) {
             DB::rollBack();
-
-            
             Log::error('Erreur lors de la génération du rapport', [
                 'message' => $e->getMessage(),
                 'file' => $e->getFile(),
