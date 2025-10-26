@@ -228,13 +228,14 @@ class PageVoixSmsService
                 $taux = (string) $values['taux'];
                 $seuil = htmlspecialchars((string) ($values['seuil'] ?? '-'), ENT_QUOTES | ENT_HTML5);
                 $conformite = $this->verifierConformite($taux === '-' ? $nombre : $taux, $seuil);
+                $styleConformite = ['size' => 10, 'color' => ($conformite === "Conforme" ? '00AA00' : 'FF0000')];
 
                 // Ajouter les cellules une par une avec gestion d'erreur
                 $row->addCell(2500)->addText(htmlspecialchars($label, ENT_QUOTES | ENT_HTML5), ['size' => 10], ['alignment' => Jc::CENTER]);
                 $row->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-                $row->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-                $row->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-                $row->addCell(2000)->addText($conformite, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($taux,$styleConformite,  ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($seuil,  ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($conformite, $styleConformite, ['size' => 10], ['alignment' => Jc::CENTER]);
 
             } catch (Exception $e) {
                 Log::error('Erreur lors de l\'ajout d\'une ligne au tableau', [
@@ -245,15 +246,13 @@ class PageVoixSmsService
                 continue;
             }
         }
-        // Generate and add charts for voice metrics
-        $this->addVoiceChart($section, $tauxSucces, 'taux_reussite', '- Taux de communications réussies (appels réussis)');
-        $this->addVoiceChart($section, $tauxBlocage, 'taux_blocage', '- Taux de blocage des appels');
-        $this->addVoiceChart($section,  $tauxCoupure, 'taux_coupure', '- Taux de coupure des appels');
-        $this->addVoiceChart($section,   $mosTaux, 'mos', '- Note moyenne de MOS');
+        // Generate and add charts for voice metrics with ARCEP thresholds
+        $this->addVoiceChart($section, $tauxSucces, 'taux_reussite', '- Taux de communications réussies (appels réussis)', $seuils);
+        $this->addVoiceChart($section, $tauxBlocage, 'taux_blocage', '- Taux de blocage des appels', $seuils);
+        $this->addVoiceChart($section, $tauxCoupure, 'taux_coupure', '- Taux de coupure des appels', $seuils);
+        $this->addVoiceChart($section, $mosTaux, 'mos', '- Note moyenne de MOS', $seuils);
 
         $section->addTextBreak(3);
-
-    
         // Pied de page
         $this->wordHelper->addFooter($section);
     }
@@ -261,7 +260,7 @@ class PageVoixSmsService
     /**
      * Generate and add a voice metric chart to the document
      */
-    private function addVoiceChart($section, $value, $metricType, $title)
+    private function addVoiceChart($section, $value, $metricType, $title, $seuilsArcep = null)
     {
         $section->addTextBreak(2);
         $section->addText(
@@ -275,37 +274,39 @@ class PageVoixSmsService
             ? floatval($value) 
             : floatval(str_replace([' ', ',', '%'], ['', '.', ''], $value));
         
-        // Générer le graphique
-        $chartFile = $this->generateVoiceChart($numericValue, $metricType);
-        
+        // Générer le graphique avec les seuils ARCEP
+        $chartFile = $this->generateVoiceChart($numericValue, $metricType, $seuilsArcep);
+
         if ($chartFile && file_exists($chartFile)) {
             try {
                 // Ajouter un délai pour s'assurer que le fichier est complètement écrit
                 usleep(500000); // 0.5 seconde de délai
-                
+
                 $section->addImage($chartFile, [
-                    'width' => 300,  
-                    'height' => 200, 
+                    'width' => 300,
+                    'height' => 200,
                     'wrappingStyle' => 'inline',
                     'alignment' => Jc::CENTER,
                 ]);
             } catch (Exception $e) {
                 Log::error("Erreur lors de l'ajout du graphique: " . $e->getMessage());
                 Log::error("StackTrace: " . $e->getTraceAsString());
-                $section->addText('(Erreur de génération du graphique: ' . $e->getMessage() . ')', 
-                    ['name' => 'Arial', 'color' => 'FF0000'], 
+                $section->addText(
+                    '(Erreur de génération du graphique: ' . $e->getMessage() . ')',
+                    ['name' => 'Arial', 'color' => 'FF0000'],
                     ['alignment' => Jc::CENTER]
                 );
             }
         } else {
             Log::error("Le fichier du graphique n'a pas pu être généré ou n'existe pas: " . ($chartFile ?? 'null'));
-            $section->addText('(Erreur: impossible de générer le graphique)', 
-                ['name' => 'Arial', 'color' => 'FF0000'], 
+            $section->addText(
+                '(Erreur: impossible de générer le graphique)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
                 ['alignment' => Jc::CENTER]
             );
         }
     }
-    
+
     /**
      * Nettoie les fichiers temporaires des graphiques plus anciens qu'une heure
      */
@@ -321,13 +322,12 @@ class PageVoixSmsService
                 }
             }
             Log::info("Nettoyage des fichiers temporaires des graphiques effectué");
-        }
-    }
+        }}
 
     /**
      * Generate a voice metric chart using QuickChart
      */
-    private function generateVoiceChart($numericValue, $metricType)
+    private function generateVoiceChart($numericValue, $metricType, $seuilsArcep = null)
     {
         try {
             Log::info("Génération du graphique pour $metricType avec la valeur: $numericValue");
@@ -338,33 +338,51 @@ class PageVoixSmsService
                 return null;
             }
 
-            // Définir les seuils et les couleurs
-            $thresholds = [
-                'taux_reussite' => 95,  // 95% de taux de réussite
-                'taux_blocage' => 2,    // 2% de taux de blocage
-                'taux_coupure' => 2,    // 2% de taux de coupure
-                'mos' => 3.6            // Seuil MOS
+            // Mapper les types de métriques aux clés des seuils ARCEP
+            $metricToSeuilMap = [
+                'taux_reussite' => 'Taux de communications réussies',
+                'taux_blocage' => 'Taux de blocage des appels',
+                'taux_coupure' => 'Taux de coupure des appels',
+                'mos' => 'MOS : Note requise'
             ];
-            
-            $threshold = $thresholds[$metricType] ?? 0;
-            
-            // Définir les couleurs en fonction du type de métrique
-            $colors = [
-                'taux_reussite' => ['rgba(0, 176, 80, 0.8)', 'rgba(0, 128, 0, 0.8)'],  // Vert pour le succès
-                'taux_blocage' => ['rgba(255, 0, 0, 0.8)', 'rgba(200, 0, 0, 0.8)'],    // Rouge pour le blocage
-                'taux_coupure' => ['rgba(255, 165, 0, 0.8)', 'rgba(200, 120, 0, 0.8)'], // Orange pour les coupures
-                'mos' => ['rgba(0, 112, 192, 0.8)', 'rgba(0, 80, 160, 0.8)']           // Bleu pour le MOS
+        
+            // Définir les seuils par défaut (au cas où les seuils ARCEP ne sont pas fournis)
+            $defaultThresholds = [
+                'taux_reussite' => 95,
+                'taux_blocage' => 2,
+                'taux_coupure' => 2,
+                'mos' => 3.6
             ];
+        
+            // Récupérer le libellé du seuil pour le titre
+            $seuilLabel = $metricToSeuilMap[$metricType] ?? '';
+        
+            // Extraire la valeur numérique du seuil ARCEP
+            $seuilValue = $seuilsArcep[$seuilLabel] ?? $defaultThresholds[$metricType] ?? 0;
+            if (is_string($seuilValue)) {
+                // Nettoyer la valeur du seuil (supprimer les caractères non numériques)
+                $seuilValue = (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+            }
+        
+            // Pour les taux de blocage et de coupure, on utilise la valeur absolue
+            if (in_array($metricType, ['taux_blocage', 'taux_coupure'])) {
+                $seuilValue = abs($seuilValue);
+                $isGood = abs($numericValue) <= $seuilValue;
+            } else {
+                $isGood = $numericValue >= $seuilValue;
+            }
+
+            // Définir les couleurs en fonction de la conformité
+            $barColor = $isGood ? 'rgba(0, 200, 0, 0.8)' : 'rgba(255, 0, 0, 0.8)';
+            $borderColor = $isGood ? 'rgba(0, 150, 0, 0.8)' : 'rgba(200, 0, 0, 0.8)';
+            $seuilBarColor = 'rgba(169, 169, 169, 0.8)';
+            $seuilBorderColor = 'rgba(105, 105, 105, 0.8)';
             
-            // Déterminer si la valeur est bonne en fonction du type de métrique
-            $isGood = in_array($metricType, ['taux_reussite', 'mos']) 
-                ? $numericValue >= $threshold 
-                : $numericValue <= $threshold;
-            
-            $barColor = $isGood ? $colors[$metricType][0] : 'rgba(200, 0, 0, 0.8)';
-            $borderColor = $isGood ? $colors[$metricType][1] : 'rgba(150, 0, 0, 0.8)';
-            
-            // Préparer les données pour le graphique
+            // Préparer le texte de conformité
+            $conformiteTexte = $isGood ? 'Conforme' : 'Non conforme';
+            $conformiteCouleur = $isGood ? '#00C800' : '#FF0000';
+
+            // Préparer les libellés
             $labels = [
                 'taux_reussite' => 'Taux de réussite (%)',
                 'taux_blocage' => 'Taux de blocage (%)',
@@ -372,16 +390,29 @@ class PageVoixSmsService
                 'mos' => 'Score MOS'
             ][$metricType];
 
+            // Formater le seuil pour l'affichage
+            $seuilAffichage = '';
+            if (in_array($metricType, ['taux_blocage', 'taux_coupure'])) {
+                $seuilAffichage = "< " . number_format($seuilValue, 1) . "%";
+            } elseif ($metricType === 'taux_reussite') {
+                $seuilAffichage = "≥ " . number_format($seuilValue, 1) . "%";
+            } else { // MOS
+                $seuilAffichage = "≥ " . number_format($seuilValue, 1);
+            }
+
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
-                    'labels' => [$labels],
+                    'labels' => [
+                        $seuilAffichage,
+                        'Valeur mesurée\n(' . $conformiteTexte . ')'
+                    ],
                     'datasets' => [
                         [
-                            'label' => $labels,
-                            'data' => [$numericValue],
-                            'backgroundColor' => [$barColor],
-                            'borderColor' => [$borderColor],
+                            'label' => $conformiteTexte,
+                            'data' => [$seuilValue, $numericValue],
+                            'backgroundColor' => [$seuilBarColor, $barColor],
+                            'borderColor' => [$seuilBorderColor, $borderColor],
                             'borderWidth' => 1
                         ]
                     ]
@@ -389,11 +420,36 @@ class PageVoixSmsService
                 'options' => [
                     'title' => [
                         'display' => true,
-                        'text' => $labels,
+                        'text' => $labels . ' - Comparaison avec le seuil ARCEP',
                         'fontSize' => 16
                     ],
                     'legend' => [
-                        'display' => false
+                        'display' => true,
+                        'labels' => [
+                            'fontColor' => $conformiteCouleur,
+                            'fontSize' => 12,
+                            'usePointStyle' => true,
+                            'generateLabels' => 'function(chart) {
+                                return [{
+                                    text: "' . $conformiteTexte . '",
+                                    fillStyle: "' . $barColor . '",
+                                    strokeStyle: "' . $borderColor . '",
+                                    lineWidth: 1,
+                                    hidden: false,
+                                    lineCap: "butt"
+                                }];
+                            }'
+                        ]
+                    ],
+                    'tooltips' => [
+                        'callbacks' => [
+                            'label' => 'function(tooltipItem, data) {
+                                return data.datasets[tooltipItem.datasetIndex].label + ": " + tooltipItem.yLabel + 
+                                       (data.labels[tooltipItem.index] === "Seuil ARCEP" ? " (Seuil)" : 
+                                       (data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index] >= ' . $seuilValue . ' ? 
+                                       " (Conforme)" : " (Non conforme)"));
+                            }'
+                        ]
                     ],
                     'scales' => [
                         'yAxes' => [
@@ -436,13 +492,13 @@ class PageVoixSmsService
 
             // Génération d'un nom de fichier unique
             $tempFile = $tempDir . '/voice_chart_' . $metricType . '_' . time() . '_' . rand(1000, 9999) . '.png';
-            
+
             // Téléchargement de l'image avec un timeout plus long
             $context = stream_context_create([
                 'http' => ['timeout' => 30], // 30 secondes de timeout
                 'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
             ]);
-            
+
             Log::info("Téléchargement du graphique depuis: " . $quickChartUrl);
             $imageData = @file_get_contents($quickChartUrl, false, $context);
 

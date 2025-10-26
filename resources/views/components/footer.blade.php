@@ -1,7 +1,7 @@
 <footer class="mt-10 r bg-gradient-to-br  shadow-lg py-6 px-4">
     <div class="container mx-auto flex flex-col md:flex-row items-center justify-between">
         <!-- Texte principal -->
-        <p class="text-sm text-orange-500 md:text-base text-center md:text-left">&copy; 2025 Delcom. Tous droits
+        <p class="text-sm text-orange-500 md:text-base text-center md:text-left">&copy; 2025 Delcom Group. Tous droits
             réservés.</p>
 
 

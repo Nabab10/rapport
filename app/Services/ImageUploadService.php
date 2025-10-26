@@ -19,19 +19,6 @@ class ImageUploadService
             'niveau_champ_3g',
             'niveau_champ_4g',
             'niveau_champ_4g_800',
-            'graphique_2g',
-            'graphique_3g',
-            'graphique_4g',
-            'graphique_4g_800',
-            'histo_sms_succes',
-            'histo_3g_reussi',
-            'histo_3g_echec',
-            'histo_3g_ftp_dl',
-            'histo_3g_ftp_ul',
-            'histo_4g_reussi',
-            'histo_4g_echec',
-            'histo_4g_ftp_dl',
-            'histo_4g_ftp_ul',
         ];
 
         $imagePaths = [];

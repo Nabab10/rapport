@@ -48,28 +48,6 @@ class ConversionController extends Controller
             'niveau_champ_3g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
             'niveau_champ_4g' => 'required|image|mimes:jpg,jpeg,png|max:10240',
             'niveau_champ_4g_800' => 'required|image|mimes:jpg,jpeg,png|max:10240',
-
-
-            // Histogrammes Service Voix
-            "histo_voix_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_voix_blocage" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_voix_coupure" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_voix_mos" => "required|image|mimes:jpg,jpeg,png|max:10240",
-
-            // Histogramme Service SMS
-            "histo_sms_succes" => "required|image|mimes:jpg,jpeg,png|max:10240",
-
-            // Histogrammes HTTP WEB 3G
-            "histo_3g_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_3g_echec" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_3g_ftp_dl" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_3g_ftp_ul" => "required|image|mimes:jpg,jpeg,png|max:10240",
-
-            // Histogrammes HTTP WEB 4G
-            "histo_4g_echec" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_4g_reussi" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_4g_ftp_dl" => "required|image|mimes:jpg,jpeg,png|max:10240",
-            "histo_4g_ftp_ul" => "required|image|mimes:jpg,jpeg,png|max:10240",
         ], [
             'excel_file.required' => 'Le fichier Excel est requis.',
             'excel_file.file' => 'Le fichier Excel doit être un fichier valide.',
@@ -104,33 +82,6 @@ class ConversionController extends Controller
             'niveau_champ_4g_800.mimes' => 'Le niveau de champ 4G (800 MHz) doit être au format JPG, JPEG ou PNG.',
             'niveau_champ_4g_800.max' => 'Le niveau de champ 4G (800 MHz) ne doit pas dépasser 10 Mo.',
             'niveau_champ_4g_800.required' => "L'image du niveau de champ 4G (800 MHz) est obligatoire.",
-
-
-            // Messages pour histogrammes Service Voix
-            'histo_voix_reussi.required' => "L'histogramme des communications réussies est obligatoire.",
-            'histo_voix_reussi.image' => "L'histogramme des communications réussies doit être une image.",
-            'histo_voix_reussi.mimes' => "L'histogramme doit être au format JPG, JPEG ou PNG.",
-            'histo_voix_reussi.max' => "L'histogramme ne doit pas dépasser 10 Mo.",
-
-            'histo_voix_blocage.required' => "L'histogramme du taux de blocage est obligatoire.",
-            'histo_voix_coupure.required' => "L'histogramme du taux de coupure est obligatoire.",
-            'histo_voix_mos.required' => "L'histogramme de la note MOS est obligatoire.",
-
-            // Messages pour histogramme Service SMS
-            'histo_sms_succes.required' => "L'histogramme du service SMS est obligatoire.",
-
-            // Messages pour histogrammes HTTP WEB 3G
-            'histo_3g_reussi.required' => "L'histogramme des connexions réussies 3G est obligatoire.",
-            'histo_3g_echec.required' => "L'histogramme des connexions échouées 3G est obligatoire.",
-            'histo_3g_ftp_dl.required' => "L'histogramme FTP DL-3G est obligatoire.",
-            'histo_3g_ftp_ul.required' => "L'histogramme FTP UL-3G est obligatoire.",
-
-            // Messages pour histogrammes HTTP WEB 4G
-            'histo_4g_echec.required' => "L'histogramme des connexions échouées 4G est obligatoire.",
-            'histo_4g_reussi.required' => "L'histogramme des connexions réussies 4G est obligatoire.",
-            'histo_4g_ftp_dl.required' => "L'histogramme FTP DL-4G est obligatoire.",
-            'histo_4g_ftp_ul.required' => "L'histogramme FTP UL-4G est obligatoire.",
-
         ]);
 
         DB::beginTransaction();
