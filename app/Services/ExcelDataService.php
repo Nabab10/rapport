@@ -39,7 +39,6 @@ class ExcelDataService
      * Extrait les données générales (CLIENT, ARRONDISSEMENT, etc.)
      */
 
-
     private function extractGeneralData(): array
     {
 
@@ -221,7 +220,7 @@ class ExcelDataService
 
         if (
             !str_contains($serviceHeader, 'service voix') ||
-            !str_contains($nombreHeader, 'nombre') || 
+            !str_contains($nombreHeader, 'nombre') ||
             !str_contains($tauxHeader, 'taux')
         ) {
             $errors[] = "Les en-têtes attendues ('Service Voix', 'Nombre(s)', 'Taux') ne sont pas présentes à la ligne 49.";
@@ -253,56 +252,106 @@ class ExcelDataService
         ];
     }
 
-
     /**
      * Extrait les données du service SMS
      */
     private function extractSmsData(): array
     {
         $smsData = [];
-        $startRowSms = 107;
+        $errors = [];
+
+        $headerRow = 58;          // Ligne des en-têtes
+        $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = $startRowSms + 1; $r <= $highestRow; $r++) {
-            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
+        // Vérification de l'en-tête
+        $serviceHeader = strtolower(trim((string) $this->sheet->getCell("A{$headerRow}")->getValue()));
+        $nombreHeader = strtolower(trim((string) $this->sheet->getCell("B{$headerRow}")->getValue()));
+
+        if (
+            !str_contains($serviceHeader, 'service sms') ||
+            !str_contains($nombreHeader, 'nombre')
+        ) {
+            $errors[] = "Les en-têtes attendues ('Service SMS', 'Nombre') ne sont pas présentes à la ligne 58.";
+            return ['data' => [], 'errors' => $errors];
+        }
+
+        // Lecture des données SMS
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $service = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $nombre = trim((string) $this->sheet->getCell("B$r")->getValue());
+
+            // Ligne d’arrêt
+            if ($service === '' && $nombre === '') {
                 break;
+            }
+
+            if ($service === '') {
+                $errors[] = "Service SMS manquant à la ligne $r.";
+                continue;
+            }
+
+            if (!is_numeric($nombre) && $nombre !== '') {
+                $errors[] = "Nombre invalide pour '$service' ligne $r : '$nombre'.";
+            }
 
             $smsData[] = [
-                'Service SMS' => $service,
-                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
-                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+                "Tentatives d'envoi de SMS" => $service,
+                'Nombre' => $nombre !== '' ? (int) $nombre : '-',
             ];
         }
-        return $smsData;
-    }
 
+        return ['data' => $smsData, 'errors' => $errors];
+    }
     /**
      * Extrait les données Data 3G
      */
     private function extractData3G(): array
     {
         $data3G = [];
-        $startRowData3G = 114;
+        $errors = [];
+
+        $headerRow = 65;
+        $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
-            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
-                break;
+        $nombreHeader = strtolower(trim((string) $this->sheet->getCell("B{$headerRow}")->getValue()));
 
-            $data3G[] = [
-                'HTTP WEB 3G ' => $service,
-                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
-                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
-            ];
+        if (!str_contains($nombreHeader, 'nombre')) {
+            $errors[] = "L'en-tête attendue pour la colonne B n'est pas présente à la ligne $headerRow.";
+            return ['data' => [], 'errors' => $errors];
         }
-        return $data3G;
+
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $techno = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $nombre = trim((string) $this->sheet->getCell("B$r")->getValue());
+
+            if ($techno === '' && $nombre === '') {
+                break;
+            }
+
+            $row = [
+                'HTTP WEB 3G' => $techno,
+                'Nombre' => $nombre !== '' ? $nombre : '-',
+                'Taux/Valeur' => '-', // Valeur par défaut
+            ];
+
+          
+            if (
+                $techno === 'Durée moyenne d’établissement d’une connexion internet (s)' ||
+                $techno === 'Débit moyen de transmission de données (Mbps)'
+            ) {
+                $taux = trim((string) $this->sheet->getCell("C$r")->getFormattedValue());
+                $row['Nombre'] = '-'; 
+                $row['Taux/Valeur'] = $taux !== '' ? $taux : '-';
+            }
+
+            $data3G[] = $row;
+        }
+
+        return ['data' => $data3G, 'errors' => $errors];
     }
+
 
     /**
      * Extrait les données FTP 3G

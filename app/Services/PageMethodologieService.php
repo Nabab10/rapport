@@ -19,9 +19,10 @@ class PageMethodologieService
     /**
      * Génère la méthodologie
      */
-    public function pageMethodologie($phpWord, $data)
+    public function pageMethodologie($phpWord,$data)
     {
-        // Nouvelle section
+            
+         
         $section = $phpWord->addSection([
             'marginTop' => 1000,
             'marginBottom' => 1000,

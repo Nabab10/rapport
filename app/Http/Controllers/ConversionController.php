@@ -89,6 +89,7 @@ class ConversionController extends Controller
 
             $imagePaths = $this->imageUploadService->uploadImages($request);
             $extractedData = $this->excelDataService->loadAndExtractData($request->file('excel_file')->getPathname());
+          
         
             if (!empty($extractedData['general']['errors'])) {
                 return response()->json([

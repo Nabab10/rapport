@@ -2,13 +2,221 @@
 
 namespace App\Services;
 
+use Exception;
 use PhpOffice\PhpWord\PhpWord;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
 
 class PageDataService
 {
+    /**
+     * Génère et ajoute un graphique pour les données 3G/4G
+     */
+    private function addDataChart($section, $value, $metricType, $title, $seuilsArcep = null)
+    {
+        $section->addTextBreak(1);
+        $section->addText(
+            $title,
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::LEFT, 'spaceAfter' => 200]
+        );
+
+        // Nettoyer et convertir la valeur
+        $numericValue = is_numeric($value)
+            ? floatval($value)
+            : floatval(str_replace([' ', ',', '%', 's', 'Mbps', 'kbps'], ['', '.', '', '', '', ''], $value));
+
+        // Générer le graphique avec les seuils ARCEP
+        $chartFile = $this->generateDataChart($numericValue, $metricType, $seuilsArcep);
+
+        if ($chartFile && file_exists($chartFile)) {
+            try {
+                // Ajouter un délai pour s'assurer que le fichier est complètement écrit
+                usleep(500000); // 0.5 seconde de délai
+
+                $section->addImage($chartFile, [
+                    'width' => 400,
+                    'wrappingStyle' => 'inline',
+                    'alignment' => Jc::CENTER,
+                ]);
+            } catch (Exception $e) {
+                Log::error("Erreur lors de l'ajout du graphique: " . $e->getMessage());
+                $section->addText(
+                    '(Erreur de génération du graphique: ' . $e->getMessage() . ')'
+                );
+            }
+        } else {
+            Log::error("Le fichier du graphique n'a pas pu être généré: " . ($chartFile ?? 'null'));
+            $section->addText('(Erreur: impossible de générer le graphique)');
+        }
+    }
+
+    /**
+     * Génère un graphique pour les données 3G/4G
+     */
+    private function generateDataChart($numericValue, $metricType, $seuilsArcep = null)
+    {
+        try {
+            Log::info("Génération du graphique pour $metricType avec la valeur: $numericValue");
+
+            // Vérifier que la valeur est valide
+            if (!is_numeric($numericValue)) {
+                Log::error("Valeur non numérique pour $metricType: " . print_r($numericValue, true));
+                return null;
+            }
+
+            // Mapper les types de métriques aux clés des seuils ARCEP
+            $metricToSeuilMap = [
+                'taux_reussite' => 'Taux de connexion réussie à internet',
+                'taux_echec' => 'Taux d\'échec de connexion à internet',
+                'duree_etablissement' => 'Durée moyenne d\'établissement d\'une connexion internet (s)',
+                'debit' => 'Débit moyen de transmission de données (Mbps)'
+            ];
+
+            // Récupérer le libellé du seuil pour le titre
+            $seuilLabel = $metricToSeuilMap[$metricType] ?? null;
+            $seuilValue = $seuilLabel ? ($seuilsArcep[$seuilLabel] ?? null) : null;
+
+            // Nettoyer la valeur du seuil si nécessaire
+            if (is_string($seuilValue)) {
+                $seuilValue = (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+            }
+
+            // Déterminer si la valeur est conforme
+            $isGood = true;
+            if ($seuilValue !== null) {
+                if (in_array($metricType, ['taux_echec', 'duree_etablissement'])) {
+                    $isGood = $numericValue <= $seuilValue; // Pour les taux d'échec et durées, on veut une valeur inférieure au seuil
+                } else {
+                    $isGood = $numericValue >= $seuilValue; // Pour les taux de réussite et débits, on veut une valeur supérieure
+                }
+            }
+
+            // Définir les couleurs
+            $barColor = $isGood ? 'rgba(75, 192, 192, 0.6)' : 'rgba(255, 99, 132, 0.6)';
+            $borderColor = $isGood ? 'rgba(75, 192, 192, 1)' : 'rgba(255, 99, 132, 1)';
+            $seuilBarColor = 'rgba(54, 162, 235, 0.6)';
+            $seuilBorderColor = 'rgba(54, 162, 235, 1)';
+
+            // Préparer les libellés et unités
+            $labels = [
+                'taux_reussite' => 'Taux de connexion réussie (%)',
+                'taux_echec' => 'Taux d\'échec de connexion (%)',
+                'duree_etablissement' => 'Durée d\'établissement (secondes)',
+                'debit' => 'Débit moyen (Mbps)'
+            ][$metricType] ?? 'Valeur';
+
+            $unit = [
+                'taux_reussite' => '%',
+                'taux_echec' => '%',
+                'duree_etablissement' => 's',
+                'debit' => 'Mbps'
+            ][$metricType] ?? '';
+
+            // Préparer le titre du graphique
+            $chartTitle = $labels;
+            if ($seuilValue !== null) {
+                $chartTitle .= ' - Seuil ARCEP: ' . 
+                    (in_array($metricType, ['taux_echec', 'duree_etablissement']) ? '≤ ' : '≥ ') . 
+                    $seuilValue . ' ' . $unit;
+            }
+
+            $chartConfig = [
+                'type' => 'bar',
+                'data' => [
+                    'labels' => $seuilValue !== null 
+                        ? ['Seuil ARCEP', 'Valeur mesurée'] 
+                        : ['Valeur mesurée'],
+                    'datasets' => [
+                        [
+                            'label' => $labels,
+                            'data' => $seuilValue !== null 
+                                ? [$seuilValue, $numericValue]
+                                : [$numericValue],
+                            'backgroundColor' => $seuilValue !== null
+                                ? [$seuilBarColor, $barColor]
+                                : [$barColor],
+                            'borderColor' => $seuilValue !== null
+                                ? [$seuilBorderColor, $borderColor]
+                                : [$borderColor],
+                            'borderWidth' => 1
+                        ]
+                    ]
+                ],
+                'options' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => $chartTitle,
+                        'fontSize' => 16
+                    ],
+                    'legend' => ['display' => false],
+                    'scales' => [
+                        'yAxes' => [
+                            [
+                                'ticks' => ['beginAtZero' => true],
+                                'scaleLabel' => [
+                                    'display' => true,
+                                    'labelString' => $unit,
+                                    'fontSize' => 12
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ];
+
+            // Générer l'URL du graphique
+            $chartConfigJson = json_encode($chartConfig);
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=800&height=500&backgroundColor=white';
+
+            // Créer le répertoire de stockage si nécessaire
+            $tempDir = storage_path('app/temp_charts');
+            if (!file_exists($tempDir)) {
+                if (!mkdir($tempDir, 0755, true)) {
+                    Log::error("Impossible de créer le répertoire: " . $tempDir);
+                    return null;
+                }
+            }
+
+            // Générer un nom de fichier unique
+            $tempFile = $tempDir . '/data_chart_' . $metricType . '_' . time() . '_' . rand(1000, 9999) . '.png';
+
+            // Télécharger l'image
+            $context = stream_context_create([
+                'http' => ['timeout' => 30],
+                'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+            ]);
+
+            $imageData = @file_get_contents($quickChartUrl, false, $context);
+            if ($imageData === false) {
+                $error = error_get_last();
+                Log::error("Erreur HTTP QuickChart pour {$metricType}: " . print_r($error, true));
+                return null;
+            }
+
+            // Vérifier que c'est bien une image
+            if (strpos($imageData, '{') === 0 || strpos($imageData, '<!DOCTYPE html>') === 0) {
+                Log::error("Réponse non-image reçue de QuickChart pour {$metricType}: " . substr($imageData, 0, 500));
+                return null;
+            }
+
+            // Sauvegarder le fichier
+            if (file_put_contents($tempFile, $imageData) === false) {
+                Log::error("Impossible d'écrire dans le fichier: " . $tempFile);
+                return null;
+            }
+
+            Log::info("Graphique généré avec succès pour {$metricType} : {$tempFile} (" . filesize($tempFile) . " octets)");
+            return $tempFile;
+
+        } catch (Exception $e) {
+            Log::error("Erreur dans generateDataChart ({$metricType}): " . $e->getMessage());
+            Log::error("StackTrace: " . $e->getTraceAsString());
+            return null;
+        }
+    }
     protected $wordHelper;
 
     public function __construct(WordHelperService $wordHelper)
@@ -19,10 +227,44 @@ class PageDataService
     /**
      * Génère les résultats Data
      */
-    public function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths)
-    
-    {
 
+    private function verifierConformite($value, $seuil)
+    {
+        if ($seuil === "-" || $value === "-") {
+            return "-";
+        }
+
+        // Décodage des entités HTML (&lt; => <)
+        $seuil = html_entity_decode($seuil, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // Extraction numérique de la valeur et du seuil
+        $valueNumeric = floatval(str_replace([' ', ',', '%'], ['', '.', ''], $value));
+        $seuilClean = preg_replace('/[^\d,\.]/u', '', $seuil);
+        $seuilNumeric = floatval(str_replace([' ', ',', '%'], ['', '.', ''], $seuilClean));
+
+        // Détection opérateur Unicode
+        preg_match('/(≥|<=|>=|<|>)/u', $seuil, $match);
+        $operator = $match[0] ?? '>=';
+
+
+
+        switch ($operator) {
+            case '≥':
+            case '>=':
+                return $valueNumeric >= $seuilNumeric ? "Conforme" : "Non conforme";
+            case '<':
+                return $valueNumeric < $seuilNumeric ? "Conforme" : "Non conforme";
+            case '>':
+                return $valueNumeric > $seuilNumeric ? "Conforme" : "Non conforme";
+            case '<=':
+                return $valueNumeric <= $seuilNumeric ? "Conforme" : "Non conforme";
+            default:
+                return $valueNumeric >= $seuilNumeric ? "Conforme" : "Non conforme";
+        }
+    }
+    public function pageResultatsServiceData($phpWord, $data3G, $ftp3GData, $data4G, $ftp4GData, $imagePaths, $data)
+    {
+      
         // Nouvelle section
         $section = $phpWord->addSection([
             'marginTop' => 1000,
@@ -105,7 +347,97 @@ class PageDataService
         );
         $section->addTextBreak(1);
 
-        // 🔹 Création du tableau
+
+        $seuilsArcepData3g = [
+            "Zone 1" => [
+                "Taux de connexion réussie à internet" => "≥ 96%",
+                "Taux d’échec de connexion à internet" => "< 3%",
+                "Durée moyenne d’établissement d’une connexion internet (s)" => "< 10 s",
+                "Débit moyen de transmission de données (Mbps)" => "≥ 1 Mbps",
+
+            ],
+            "Zone 2" => [
+                "Taux de connexion réussie à internet" => "≥ 95%",
+                "Taux d’échec de connexion à internet" => "< 3%",
+                "Durée moyenne d’établissement d’une connexion internet (s)" => "< 15 s",
+                "Débit moyen de transmission de données (Mbps)" => "≥ 384 kbps",
+
+            ],
+            "Zone 3" => [
+                "Taux de connexion réussie à internet" => "≥ 95%",
+                "Taux d’échec de connexion à internet" => "< 5%",
+                "Durée moyenne d’établissement d’une connexion internet (s)" => "< 20 s",
+                "Débit moyen de transmission de données (Mbps)" => "≥ 384 kbps"
+            ],
+        ];
+
+        $typeZoneRaw = $data['data']['TYPE DE ZONE'] ?? '';
+        $typeZone = ucfirst(strtolower(trim($typeZoneRaw)));
+        $typeZone = str_replace('zone', 'Zone ', $typeZone);
+       
+        $seuils3g = $seuilsArcepData3g[$typeZone];
+        $extracted3gData = collect($data3G['data']);
+
+        $tentativeConnexion = $extracted3gData->firstwhere('HTTP WEB 3G', 'Tentatives de connexions HTTP')['Nombre'];
+        $connexionEchu = $extracted3gData->firstwhere('HTTP WEB 3G', 'Connexions à internet échouées')['Nombre'];
+        $connexionReussie = $extracted3gData->firstwhere('HTTP WEB 3G', 'Connexions à internet réussies')['Nombre'];
+
+        $connexionEtablie = max(0, $tentativeConnexion - $connexionEchu);
+        $connexionCoupe = max(0, $connexionEtablie - $connexionReussie);
+
+        $generatePercent = function ($value, $total = null) {
+            if ($value === '-' || $value === null || $value === '' || $total === 0) {
+                return '-';
+            }
+            return number_format(($value / $total) * 100, 2, ',', '') . ' %';
+        };
+        // Calcul des taux
+        $tauxConnexionEchu = $tentativeConnexion > 0 ? $generatePercent($connexionEchu, $tentativeConnexion) : '-';
+        $tauxSucces = $tentativeConnexion > 0 ? $generatePercent($connexionReussie, $tentativeConnexion) : '-';
+        $tauxCoupure = $connexionEtablie > 0 ? $generatePercent($connexionCoupe, $connexionEtablie) : '-';
+        $tauxEtaConn = $extracted3gData->firstWhere('HTTP WEB 3G', "Durée moyenne d’établissement d’une connexion internet (s)")['Taux/Valeur'];
+        $tauxTransDonne =$extracted3gData->firstWhere('HTTP WEB 3G', "Débit moyen de transmission de données (Mbps)")['Taux/Valeur'];
+
+            $services3g = [
+                "Tentatives de connexions HTTP" => [
+                    'nombre' => $tentativeConnexion,
+                    'taux' => '-',
+                    'seuil' => '-',
+                ],
+                "Connexions à internet échouées" => [
+                    'nombre' => $connexionEchu,
+                    'taux' => $tauxConnexionEchu,
+                    'seuil' => $seuils3g["Taux d’échec de connexion à internet"],
+                ],
+                "Connexions établies" => [
+                    'nombre' => $connexionEtablie,
+                    'taux' => '-',
+                    'seuil' => $seuils3g["Appels établis"] ?? '-',
+                ],
+                "Connexions à internet réussies" => [
+                    'nombre' => $connexionReussie,
+                    'taux' => $tauxSucces,
+                    'seuil' => $seuils3g["Taux de connexion réussie à internet"] ?? '-',
+                ],
+                "Durée moyenne d’établissement d’une connexion internet (s)" => [
+                    'nombre' => '-',
+                    'taux' => $tauxEtaConn,
+                    'seuil' => $seuils3g["Durée moyenne d’établissement d’une connexion internet (s)"],
+                ],
+
+                "Débit moyen de transmission de données (Mbps)" => [
+                    'nombre' => '-',
+                    'taux' => $tauxTransDonne,
+                    'seuil' => $seuils3g["Débit moyen de transmission de données (Mbps)"] ?? '-',
+
+                ],
+                "Connexions à internet coupées" => [
+                    'nombre' => $connexionCoupe,
+                    'taux' => $tauxCoupure,
+                    'seuil' => '-',
+                ],
+            ];
+
         $table = $section->addTable([
             'borderSize' => 12,
             'borderColor' => '000000',
@@ -121,399 +453,379 @@ class PageDataService
         $table->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
 
-        foreach ($data3G as $row) {
+        foreach ($services3g as $label => $values) {
+            try {
+                $row = $table->addRow();
+                $nombre = htmlspecialchars((string) ($values['nombre'] ?? '-'), ENT_QUOTES | ENT_HTML5);
+                $taux = htmlspecialchars((string) ($values['taux'] ?? '-'), ENT_QUOTES | ENT_HTML5);
+                $seuil = htmlspecialchars((string) ($values['seuil'] ?? '-'), ENT_QUOTES | ENT_HTML5);
 
-            $serviceKey = null;
-            foreach ($row as $key => $value) {
-                if (stripos($key, '3G') !== false) {
-                    $serviceKey = $key;
-                    break;
-                }
+                // Conformité (utilisation de votre logique existante)
+                $refValue = $taux === '-' ? $nombre : $taux;
+                $conformite = $this->verifierConformite($refValue, $seuil);
+
+                $styleConformite = [
+                    'size' => 10,
+                    'color' => ($conformite === "Conforme" ? '00AA00' : 'FF0000'),
+                ];
+
+                // Ajout des cellules dans le tableau Word
+                $row->addCell(2500)->addText(htmlspecialchars($label, ENT_QUOTES | ENT_HTML5), ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($taux,$styleConformite, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+                $row->addCell(2000)->addText($conformite, $styleConformite, ['alignment' => Jc::CENTER]);
+
+            } catch (Exception $e) {
+                Log::error('Erreur HTTP 3G ligne tableau', [
+                    'label' => $label,
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString()
+                ]);
+                continue;
             }
-
-            $service = htmlspecialchars(strip_tags((string) ($row[$serviceKey] ?? '-')));
-            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
-            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
-            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
-
-            // Gestion conformité (array ou string)
-            $confRaw = $row['Conformité'] ?? '-';
-            if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw);
-            }
-            $conf = htmlspecialchars(strip_tags((string) $confRaw));
-
-            // Couleur
-            $color = match (strtolower($conf)) {
-                'conforme' => '008000',
-                'non conforme' => 'FF0000',
-                default => '000000'
-            };
-
-            // Ajout de la ligne dans le tableau
-            $table->addRow();
-            $table->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $table->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        }
-        $section->addTextBreak(2);
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux de connexions à internet réussies en 3G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
-
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_3g_reussi']) && file_exists($imagePaths['histo_3g_reussi'])) {
-            $section->addImage($imagePaths['histo_3g_reussi'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
         }
 
         $section->addTextBreak(2);
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux de connexions à internet échouées en 3G",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+       
+        // Graphique pour le taux de connexion réussie
+        $this->addDataChart(
+            $section,
+            str_replace(['%', ' '], '', $tauxSucces),
+            'taux_reussite',
+            '- Histogramme du taux de connexion réussie en 3G',
+            $seuils3g
         );
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_3g_echec']) && file_exists($imagePaths['histo_3g_echec'])) {
-            $section->addImage($imagePaths['histo_3g_echec'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
-
-        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
-        $section->addText(
-            '5.3.1.2 FTP 3G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
-        );
-        $section->addTextBreak(1);
-
-        // --------------------------------------------------------------
-        // 🔸 Tableau des résultats de FTP 3G
-        // --------------------------------------------------------------
-        // Titre du tableau (Niveau 5) - Indentation 1440 twips
-        $section->addText(
-            'Tableau des résultats de FTP 3G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
-        );
-        $section->addTextBreak(1);
-
-        // 🔹 Création du tableau
-        $tableFtp3G = $section->addTable([
-            'borderSize' => 12,
-            'borderColor' => '000000',
-            'cellMargin' => 80,
-        ]);
-
-        // 🔸 En-têtes du tableau FTP 3G
-        $tableFtp3G->addRow();
-        $tableFtp3G->addCell(2500)->addText('FTP 3G ', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp3G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp3G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp3G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp3G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-
-
-        foreach ($ftp3GData as $row) {
-
-            $serviceKey = null;
-            foreach ($row as $key => $value) {
-                if (stripos($key, 'ftp') !== false && stripos($key, '3g') !== false) {
-                    $serviceKey = $key;
-                    break;
-                }
-            }
-
-            $service = htmlspecialchars(strip_tags((string) ($row[$serviceKey] ?? '-')));
-            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
-            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
-            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
-
-
-            $confRaw = $row['Conformité'] ?? '-';
-            if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw);
-            }
-            $conf = htmlspecialchars(strip_tags((string) $confRaw));
-
-            $color = match (strtolower($conf)) {
-                'conforme' => '008000',
-                'non conforme' => 'FF0000',
-                default => '000000'
-            };
-
-
-            $tableFtp3G->addRow();
-            $tableFtp3G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp3G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        }
-
-
-        $section->addTextBreak(2);
-
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP DL-3G",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // Graphique pour le taux d'échec de connexion
+        $this->addDataChart(
+            $section,
+            str_replace(['%', ' '], '', $tauxConnexionEchu),
+            'taux_echec',
+            '- Histogramme du taux d\'échec de connexion en 3G',
+            $seuils3g
         );
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_3g_ftp_dl']) && file_exists($imagePaths['histo_3g_ftp_dl'])) {
-            $section->addImage($imagePaths['histo_3g_ftp_dl'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+     
 
-        $section->addTextBreak(2);
+        // // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
+        // $section->addText(
+        //     '5.3.1.2 FTP 3G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
+        // );
+        // $section->addTextBreak(1);
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP UL-3G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
+        // // --------------------------------------------------------------
+        // // 🔸 Tableau des résultats de FTP 3G
+        // // --------------------------------------------------------------
+        // // Titre du tableau (Niveau 5) - Indentation 1440 twips
+        // $section->addText(
+        //     'Tableau des résultats de FTP 3G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
+        // );
+        // $section->addTextBreak(1);
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_3g_ftp_ul']) && file_exists($imagePaths['histo_3g_ftp_ul'])) {
-            $section->addImage($imagePaths['histo_3g_ftp_ul'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        // // 🔹 Création du tableau
+        // $tableFtp3G = $section->addTable([
+        //     'borderSize' => 12,
+        //     'borderColor' => '000000',
+        //     'cellMargin' => 80,
+        // ]);
 
-        $section->addTextBreak(2);
-        // Sous-titre (Niveau 3) - Indentation 720 twips
-        $section->addText(
-            '5.3.2 Services Data 4G',
-            ['bold' => true, 'size' => 12, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
-        );
-        $section->addTextBreak(1);
-
-        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
-        $section->addText(
-            '5.3.2.1 HTTP WEB 4G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
-        );
-        $section->addTextBreak(1);
-
-        // Titre du tableau (Niveau 5) - Indentation 1440 twips
-        $section->addText(
-            'Tableau des résultats de HTTP WEB 4G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
-        );
-        $section->addTextBreak(1);
-
-        // 🔹 Création du tableau
-        $tableHttpWeb4G = $section->addTable([
-            'borderSize' => 12,
-            'borderColor' => '000000',
-            'cellMargin' => 80,
-        ]);
-
-        // 🔸 En-têtes du tableau
-        $tableHttpWeb4G->addRow();
-        $tableHttpWeb4G->addCell(2500)->addText('HTTP WEB 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableHttpWeb4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableHttpWeb4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableHttpWeb4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableHttpWeb4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-
-        // 🔸 Boucle sur données HTTP WEB 4G lues depuis Excel
-        foreach ($data4G as $row) {
-            $service = htmlspecialchars(strip_tags((string) ($row['HTTP WEB 4G '] ?? '-')));
-            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
-            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
-            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
-
-            $confRaw = $row['Conformité'] ?? '-';
-            if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw);
-            }
-            $conf = htmlspecialchars(strip_tags((string) $confRaw));
-
-            $tableHttpWeb4G->addRow();
-            $tableHttpWeb4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableHttpWeb4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableHttpWeb4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableHttpWeb4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-
-            $color = match (strtolower($conf)) {
-                'conforme' => '008000',
-                'non conforme' => 'FF0000',
-                default => '000000'
-            };
-            $tableHttpWeb4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        }
-
-        $section->addTextBreak(2);
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux de connexion à internet échouées en 4G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
-
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_echec']) && file_exists($imagePaths['histo_4g_echec'])) {
-            $section->addImage($imagePaths['histo_4g_echec'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        // // 🔸 En-têtes du tableau FTP 3G
+        // $tableFtp3G->addRow();
+        // $tableFtp3G->addCell(2500)->addText('FTP 3G ', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp3G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp3G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp3G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp3G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
 
-        $section->addTextBreak(2);
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux de connexion à internet réussies en 4G",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
+        // foreach ($ftp3GData as $row) {
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_reussi']) && file_exists($imagePaths['histo_4g_reussi'])) {
-            $section->addImage($imagePaths['histo_4g_reussi'], [
-                'width' => 200,
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
-        $section->addTextBreak(2);
-        // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
-        $section->addText(
-            '5.3.2.2 FTP 4G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
-        );
-        $section->addTextBreak(1);
+        //     $serviceKey = null;
+        //     foreach ($row as $key => $value) {
+        //         if (stripos($key, 'ftp') !== false && stripos($key, '3g') !== false) {
+        //             $serviceKey = $key;
+        //             break;
+        //         }
+        //     }
 
-        // Titre du tableau (Niveau 5) - Indentation 1440 twips
-        $section->addText(
-            'Tableau des résultats de FTP 4G',
-            ['bold' => true, 'size' => 11, 'name' => 'Arial'],
-            ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
-        );
-        $section->addTextBreak(1);
+        //     $service = htmlspecialchars(strip_tags((string) ($row[$serviceKey] ?? '-')));
+        //     $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+        //     $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+        //     $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
 
-        // 🔹 Création du tableau
-        $tableFtp4G = $section->addTable([
-            'borderSize' => 12,
-            'borderColor' => '000000',
-            'cellMargin' => 80,
-        ]);
 
-        // 🔸 En-têtes du tableau
-        $tableFtp4G->addRow();
-        $tableFtp4G->addCell(2500)->addText('FTP 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
-        $tableFtp4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        //     $confRaw = $row['Conformité'] ?? '-';
+        //     if (is_array($confRaw)) {
+        //         $confRaw = implode(', ', $confRaw);
+        //     }
+        //     $conf = htmlspecialchars(strip_tags((string) $confRaw));
 
-        // 🔸 Boucle sur les vraies données FTP 4G lues depuis Excel
-        foreach ($ftp4GData as $row) {
-            $service = htmlspecialchars(strip_tags((string) ($row['FTP 4G'] ?? '-')));
-            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
-            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
-            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+        //     $color = match (strtolower($conf)) {
+        //         'conforme' => '008000',
+        //         'non conforme' => 'FF0000',
+        //         default => '000000'
+        //     };
 
-            $confRaw = $row['Conformité'] ?? '-';
-            if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw);
-            }
-            $conf = htmlspecialchars(strip_tags((string) $confRaw));
 
-            $tableFtp4G->addRow();
-            $tableFtp4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp3G->addRow();
+        //     $tableFtp3G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp3G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp3G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp3G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp3G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        // }
 
-            $color = match (strtolower($conf)) {
-                'conforme' => '008000',
-                'non conforme' => 'FF0000',
-                default => '000000'
-            };
-            $tableFtp4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
-        }
 
-        $section->addTextBreak(2);
+        // $section->addTextBreak(2);
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP DL-4G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux d’échec de connexion FTP DL-3G",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_ftp_dl']) && file_exists($imagePaths['histo_4g_ftp_dl'])) {
-            $section->addImage($imagePaths['histo_4g_ftp_dl'], [
-                'width' => 200,
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_3g_ftp_dl']) && file_exists($imagePaths['histo_3g_ftp_dl'])) {
+        //     $section->addImage($imagePaths['histo_3g_ftp_dl'], [
+        //         'width' => 200,
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
 
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        // $section->addTextBreak(2);
 
-        $section->addTextBreak(2);
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux d’échec de connexion FTP UL-3G ",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP UL-4G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
-        );
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_3g_ftp_ul']) && file_exists($imagePaths['histo_3g_ftp_ul'])) {
+        //     $section->addImage($imagePaths['histo_3g_ftp_ul'], [
+        //         'width' => 200,
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
 
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_ftp_ul']) && file_exists($imagePaths['histo_4g_ftp_ul'])) {
-            $section->addImage($imagePaths['histo_4g_ftp_ul'], [
-                'width' => 200,
+        // $section->addTextBreak(2);
+        // // Sous-titre (Niveau 3) - Indentation 720 twips
+        // $section->addText(
+        //     '5.3.2 Services Data 4G',
+        //     ['bold' => true, 'size' => 12, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 720]]
+        // );
+        // $section->addTextBreak(1);
 
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        // // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
+        // $section->addText(
+        //     '5.3.2.1 HTTP WEB 4G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
+        // );
+        // $section->addTextBreak(1);
+
+        // // Titre du tableau (Niveau 5) - Indentation 1440 twips
+        // $section->addText(
+        //     'Tableau des résultats de HTTP WEB 4G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
+        // );
+        // $section->addTextBreak(1);
+
+        // // 🔹 Création du tableau
+        // $tableHttpWeb4G = $section->addTable([
+        //     'borderSize' => 12,
+        //     'borderColor' => '000000',
+        //     'cellMargin' => 80,
+        // ]);
+
+        // // 🔸 En-têtes du tableau
+        // $tableHttpWeb4G->addRow();
+        // $tableHttpWeb4G->addCell(2500)->addText('HTTP WEB 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableHttpWeb4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableHttpWeb4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableHttpWeb4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableHttpWeb4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // // 🔸 Boucle sur données HTTP WEB 4G lues depuis Excel
+        // foreach ($data4G as $row) {
+        //     $service = htmlspecialchars(strip_tags((string) ($row['HTTP WEB 4G '] ?? '-')));
+        //     $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+        //     $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+        //     $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+        //     $confRaw = $row['Conformité'] ?? '-';
+        //     if (is_array($confRaw)) {
+        //         $confRaw = implode(', ', $confRaw);
+        //     }
+        //     $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+        //     $tableHttpWeb4G->addRow();
+        //     $tableHttpWeb4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableHttpWeb4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableHttpWeb4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableHttpWeb4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+        //     $color = match (strtolower($conf)) {
+        //         'conforme' => '008000',
+        //         'non conforme' => 'FF0000',
+        //         default => '000000'
+        //     };
+        //     $tableHttpWeb4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        // }
+
+        // $section->addTextBreak(2);
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux de connexion à internet échouées en 4G ",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
+
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_4g_echec']) && file_exists($imagePaths['histo_4g_echec'])) {
+        //     $section->addImage($imagePaths['histo_4g_echec'], [
+        //         'width' => 200,
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
+
+
+        // $section->addTextBreak(2);
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux de connexion à internet réussies en 4G",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
+
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_4g_reussi']) && file_exists($imagePaths['histo_4g_reussi'])) {
+        //     $section->addImage($imagePaths['histo_4g_reussi'], [
+        //         'width' => 200,
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
+        // $section->addTextBreak(2);
+        // // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
+        // $section->addText(
+        //     '5.3.2.2 FTP 4G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1080]]
+        // );
+        // $section->addTextBreak(1);
+
+        // // Titre du tableau (Niveau 5) - Indentation 1440 twips
+        // $section->addText(
+        //     'Tableau des résultats de FTP 4G',
+        //     ['bold' => true, 'size' => 11, 'name' => 'Arial'],
+        //     ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]
+        // );
+        // $section->addTextBreak(1);
+
+        // // 🔹 Création du tableau
+        // $tableFtp4G = $section->addTable([
+        //     'borderSize' => 12,
+        //     'borderColor' => '000000',
+        //     'cellMargin' => 80,
+        // ]);
+
+        // // 🔸 En-têtes du tableau
+        // $tableFtp4G->addRow();
+        // $tableFtp4G->addCell(2500)->addText('FTP 4G', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp4G->addCell(2000)->addText('Nombre', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp4G->addCell(2000)->addText('Taux/Valeur', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+        // $tableFtp4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
+
+        // // 🔸 Boucle sur les vraies données FTP 4G lues depuis Excel
+        // foreach ($ftp4GData as $row) {
+        //     $service = htmlspecialchars(strip_tags((string) ($row['FTP 4G'] ?? '-')));
+        //     $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
+        //     $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
+        //     $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
+
+        //     $confRaw = $row['Conformité'] ?? '-';
+        //     if (is_array($confRaw)) {
+        //         $confRaw = implode(', ', $confRaw);
+        //     }
+        //     $conf = htmlspecialchars(strip_tags((string) $confRaw));
+
+        //     $tableFtp4G->addRow();
+        //     $tableFtp4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
+        //     $tableFtp4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
+
+        //     $color = match (strtolower($conf)) {
+        //         'conforme' => '008000',
+        //         'non conforme' => 'FF0000',
+        //         default => '000000'
+        //     };
+        //     $tableFtp4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+        // }
+
+        // $section->addTextBreak(2);
+
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux d’échec de connexion FTP DL-4G ",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
+
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_4g_ftp_dl']) && file_exists($imagePaths['histo_4g_ftp_dl'])) {
+        //     $section->addImage($imagePaths['histo_4g_ftp_dl'], [
+        //         'width' => 200,
+
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
+
+        // $section->addTextBreak(2);
+
+        // // --- Ajout du titre pour l'histogramme ---
+        // $section->addText(
+        //     "Histogramme du taux d’échec de connexion FTP UL-4G ",
+        //     ['bold' => true, 'size' => 12],
+        //     ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // );
+
+        // // --- Vérification et insertion de l'image uploadée ---
+        // if (!empty($imagePaths['histo_4g_ftp_ul']) && file_exists($imagePaths['histo_4g_ftp_ul'])) {
+        //     $section->addImage($imagePaths['histo_4g_ftp_ul'], [
+        //         'width' => 200,
+
+        //         'wrappingStyle' => 'inline',
+        //         'alignment' => Jc::CENTER,
+        //     ]);
+        // } else {
+        //     $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
+        // }
 
         $this->wordHelper->addFooter($section);
     }
