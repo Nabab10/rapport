@@ -336,13 +336,13 @@ class ExcelDataService
                 'Taux/Valeur' => '-', // Valeur par défaut
             ];
 
-          
+
             if (
                 $techno === 'Durée moyenne d’établissement d’une connexion internet (s)' ||
                 $techno === 'Débit moyen de transmission de données (Mbps)'
             ) {
                 $taux = trim((string) $this->sheet->getCell("C$r")->getFormattedValue());
-                $row['Nombre'] = '-'; 
+                $row['Nombre'] = '-';
                 $row['Taux/Valeur'] = $taux !== '' ? $taux : '-';
             }
 
@@ -358,25 +358,45 @@ class ExcelDataService
      */
     private function extractFtp3G(): array
     {
-        $ftp3GData = [];
-        $startRowFtp = 126;
+        $dataFtp3G = [];
+        $errors = [];
+
+        $headerRow = 76;
+        $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
-            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
-                break;
+        $nombreHeader = strtolower(trim((string) $this->sheet->getCell("B{$headerRow}")->getValue()));
+        $tauxHeader = strtolower(trim((string) $this->sheet->getCell("C{$headerRow}")->getValue()));
 
-            $ftp3GData[] = [
-                'FTP 3G' => $service,
-                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
-                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+        if (!str_contains($nombreHeader, 'nombre')) {
+            $errors[] = "L'en-tête attendue pour la colonne B n'est pas présente à la ligne $headerRow.";
+            return ['data' => [], 'errors' => $errors];
+        }
+
+        if (!str_contains($tauxHeader, 'taux')) {
+            $errors[] = "L'en-tête attendue pour la colonne C (Taux) n'est pas présente à la ligne $headerRow.";
+            return ['data' => [], 'errors' => $errors];
+        }
+
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $ftp = trim((string) $this->sheet->getCell("A$r")->getValue());
+            $nombre = trim((string) $this->sheet->getCell("B$r")->getValue());
+            $taux = trim((string) $this->sheet->getCell("C$r")->getFormattedValue());
+
+            if ($ftp === '' && $nombre === '' && $taux === '') {
+                break;
+            }
+
+            $dataFtp3G[] = [
+                'FTP 3G' => $ftp,
+                'Nombre' => $nombre !== '' ? $nombre : '-',
+                'Taux' => $taux !== '' ? $taux : '-',
             ];
         }
-        return $ftp3GData;
+
+        return ['data' => $dataFtp3G, 'errors' => $errors];
     }
+
 
     /**
      * Extrait les données Data 4G
@@ -384,24 +404,47 @@ class ExcelDataService
     private function extractData4G(): array
     {
         $data4G = [];
-        $startRowData3G = 139;
+        $errors = [];
+
+        $headerRow = 88;
+        $startRow = $headerRow + 1;
         $highestRow = $this->sheet->getHighestRow();
+        $highestColumn = $this->sheet->getHighestColumn();
 
-        for ($r = $startRowData3G + 1; $r <= $highestRow; $r++) {
-            $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
-                break;
-
-            $data4G[] = [
-                'HTTP WEB 4G ' => $service,
-                'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
-                'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
-            ];
+        // Récupération dynamique des en-têtes sur la ligne 88
+        $headers = [];
+        for ($col = 'A'; $col <= $highestColumn; $col++) {
+            $value = trim((string) $this->sheet->getCell("$col$headerRow")->getValue());
+            if ($value !== '') {
+                $headers[$col] = $value; // ex: A => 'HTTP WEB 4G'
+            }
         }
-        return $data4G;
+
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $rowData = [];
+            $emptyRow = true;
+
+            foreach ($headers as $col => $header) {
+                $cellValue = trim((string) $this->sheet->getCell("$col$r")->getFormattedValue());
+
+                if ($cellValue !== '' && $cellValue !== ' ') {
+                    $emptyRow = false;
+                }
+
+                $rowData[$header] = $cellValue !== '' && $cellValue !== ' ' ? $cellValue : '-';
+            }
+
+          
+            if ($emptyRow) {
+                break;
+            }
+
+            $data4G[] = $rowData;
+        }
+
+        return ['data' => $data4G, 'errors' => $errors];
     }
+
 
     /**
      * Extrait les données FTP 4G
