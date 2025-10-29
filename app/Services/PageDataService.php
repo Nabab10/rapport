@@ -877,8 +877,6 @@ class PageDataService
         );
         $section->addTextBreak(2);
 
-      
-     
         // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
         $section->addText(
             '5.3.2.2 FTP 4G',
@@ -901,6 +899,14 @@ class PageDataService
             'borderColor' => '000000',
             'cellMargin' => 80,
         ]);
+
+        // Définition des seuils ARCEP pour les SMS
+        $seuilsftp4g = [
+            "Débit de téléchargement de données DL-4G" => "> 5 Mbps",
+            "Débit de chargement de données UL-4G" => "> 1 Mbps",
+        ];
+          $extractedftp4gData = collect($ftp4GData['data']);
+          dd($extractedftp4gData);
 
         // 🔸 En-têtes du tableau
         $tableFtp4G->addRow();

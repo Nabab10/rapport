@@ -416,7 +416,7 @@ class ExcelDataService
         for ($col = 'A'; $col <= $highestColumn; $col++) {
             $value = trim((string) $this->sheet->getCell("$col$headerRow")->getValue());
             if ($value !== '') {
-                $headers[$col] = $value; // ex: A => 'HTTP WEB 4G'
+                $headers[$col] = $value;
             }
         }
 
@@ -434,7 +434,7 @@ class ExcelDataService
                 $rowData[$header] = $cellValue !== '' && $cellValue !== ' ' ? $cellValue : '-';
             }
 
-          
+
             if ($emptyRow) {
                 break;
             }
@@ -452,23 +452,26 @@ class ExcelDataService
     private function extractFtp4G(): array
     {
         $ftp4GData = [];
-        $startRowFtp = 151;
+        $startRow = 102;
         $highestRow = $this->sheet->getHighestRow();
 
-        for ($r = $startRowFtp + 1; $r <= $highestRow; $r++) {
+        for ($r = $startRow; $r <= $highestRow; $r++) {
             $service = trim((string) $this->sheet->getCell("A$r")->getCalculatedValue());
-            if ($service === '')
+
+
+            if ($service === '') {
                 break;
+            }
 
             $ftp4GData[] = [
                 'FTP 4G' => $service,
                 'Nombre' => $this->sheet->getCell("B$r")->getCalculatedValue(),
                 'Taux/Valeur' => $this->sheet->getCell("C$r")->getFormattedValue(),
-                'Seuil ARCEP' => $this->sheet->getCell("D$r")->getCalculatedValue(),
-                'Conformité' => $this->sheet->getCell("E$r")->getCalculatedValue(),
+
             ];
         }
-        return $ftp4GData;
+
+        return ['data' => $ftp4GData];
     }
 
     /**
