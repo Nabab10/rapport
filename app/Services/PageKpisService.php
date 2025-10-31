@@ -19,8 +19,7 @@ class PageKpisService
     /**
      * Génère le récapitulatif des KPIs
      */
-    public function pageRecapKpis($phpWord, $data, $kpiConformite, $kpivaleurs)
-    
+    public function pageRecapKpis($phpWord, $data)
     {
         // Nouvelle section en paysage
         $section = $phpWord->addSection([
@@ -79,12 +78,6 @@ class PageKpisService
         $center = ['alignment' => Jc::CENTER];
         $cellCenter = ['valign' => 'center'];
 
-        $table->addCell(500, $cellCenter)->addText('N°', $headerStyle, $center);
-        $table->addCell(2000, $cellCenter)->addText('Services', $headerStyle, $center);
-        $table->addCell(3500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
-        $table->addCell(3000, $cellCenter)->addText('Taux de couverture', $headerStyle, $center);
-        $table->addCell(2500, $cellCenter)->addText('Valeur mesurée', $headerStyle, $center);
-        $table->addCell(2500, $cellCenter)->addText('Conformité', $headerStyle, $center);
 
         // TCG selon la zone
         $tcgZones = [
@@ -93,10 +86,31 @@ class PageKpisService
             'ZONE 3' => ['> -87 dBm, Tcg ≥ 90%', '> -85 dBm, Tcg ≥ 90%', '> -90 dBm, Tcg ≥ 90%', '≥ 95%', '< 5%', '< 5%', '≥ 2,8', '99%', '≥ 95%', '< 20 s', '< 5%', '≥ 384 kbps', '≥ 384 kbps', '≥ 100 kbps', '< 3%', '< 3%', '< 3%', '> 5 Mbps', '> 2 Mbps'],
         ];
 
-        $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
-        if (!isset($tcgZones[$zone]))
-            $zone = 'ZONE 1';
-        $tcg = $tcgZones[$zone];
+        // $zone = strtoupper(trim($data['TYPE DE ZONE'] ?? 'ZONE 1'));
+        // if (!isset($tcgZones[$zone]))
+        //     $zone = 'ZONE 1';
+        // $tcg = $tcgZones[$zone];
+
+        $typeZoneRaw = $data['data']['TYPE DE ZONE'] ?? '';
+        $typeZone = ucfirst(strtolower(trim($typeZoneRaw)));
+        $typeZone = str_replace('zone', 'Zone ', $typeZoneRaw);
+        $tcg = $tcgZones[$typeZone];
+
+
+
+        $table->addCell(500, $cellCenter)->addText('N°', $headerStyle, $center);
+        $table->addCell(2000, $cellCenter)->addText('Services', $headerStyle, $center);
+        $table->addCell(3500, $cellCenter)->addText('Indicateurs', $headerStyle, $center);
+        $table->addCell(3000, $cellCenter)
+            ->addText(
+                "Seuils (2022), {$typeZone} : Taux de couverture géographique",
+                $headerStyle,
+                $center
+            );
+
+        // $table->addCell(2500, $cellCenter)->addText('Valeur mesurée', $headerStyle, $center);
+        // $table->addCell(2500, $cellCenter)->addText('Conformité', $headerStyle, $center);
+
 
         // Données à remplir
         $rowsFixed = [
@@ -112,7 +126,7 @@ class PageKpisService
 
         $numero = 1;
         $tcgIndex = 0;
-        $kpiIndex = 0; // compteur pour valeurs et conformité
+
 
         foreach ($rowsFixed as $block) {
             $service = $block[0];
@@ -143,32 +157,6 @@ class PageKpisService
                 $tcgValue = $tcg[$tcgIndex] ?? '-';
                 $row->addCell(3000)->addText(htmlspecialchars(strip_tags($tcgValue)), ['name' => 'Arial', 'size' => 10]);
                 $tcgIndex++;
-
-                // Valeur mesurée
-                $valeurMesuree = $kpivaleurs[$kpiIndex] ?? '-';
-                $couleurValeur = '000000'; // noir par défaut
-
-                // Si c'est un pourcentage, changer la couleur du texte
-                if (str_ends_with($valeurMesuree, '%')) {
-                    $numeric = floatval(str_replace(['%', ' '], '', $valeurMesuree));
-                    $couleurValeur = $numeric >= 90 ? '92D050' : 'FF0000'; // vert ou rouge pour le texte
-                }
-
-                $cellValeur = $row->addCell(2500, ['valign' => 'center']); // pas de bgColor
-                $cellValeur->addText($valeurMesuree, ['name' => 'Arial', 'size' => 10, 'color' => $couleurValeur], $center);
-
-
-                // Conformité (couleur texte uniquement)
-                $conformite = $kpiConformite[$kpiIndex] ?? '-';
-                $couleurConf = match (strtolower($conformite)) {
-                    'conforme' => '92D050',
-                    'non conforme' => 'FF0000',
-                    default => '000000', // noir par défaut
-                };
-                $cellConformite = $row->addCell(2500, ['valign' => 'center']);
-                $cellConformite->addText($conformite, ['name' => 'Arial', 'size' => 10, 'color' => $couleurConf], $center);
-
-                $kpiIndex++;
             }
 
             $numero++;

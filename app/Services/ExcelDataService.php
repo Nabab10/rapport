@@ -582,7 +582,6 @@ class ExcelDataService
         if ($this->sheet->getCell('B212')) {
             $conclusionText = trim((string) $this->sheet->getCell('B212')->getCalculatedValue());
         }
-
         return [
             'texte' => $conclusionText
         ];

@@ -739,11 +739,9 @@ class PageDataService
         $typeZoneRaw4g = $data['data']['TYPE DE ZONE'] ?? '';
         $typeZone4g = ucfirst(strtolower(trim($typeZoneRaw4g)));
         $typeZone4g = str_replace('zone', 'Zone ', $typeZone4g);
-
         $seuil4g = $seuilsArcepdata4g[$typeZone4g];
 
         $extractedData4g = collect($data4G['data']);
-
 
         $tentConnex4g = $extractedData4g->firstwhere('HTTP WEB 4G', 'Tentatives de connexions HTTP')['Nombre'];
         $connEchu4g = $extractedData4g->firstwhere('HTTP WEB 4G', 'Connexions à internet échouées')['Nombre'];
@@ -759,7 +757,7 @@ class PageDataService
             }
             return number_format(($value / $total) * 100, 2, ',', '') . ' %';
         };
-        // dd($extractedData4g);
+
 
         $tauxTentConnex4g = $extractedData4g->firstwhere('HTTP WEB 4G', 'Tentatives de connexions HTTP')['Taux/Valeurs'];
         $tauxConnEchu4g = $connEchu4g > 0 ? $generatePercent4gData($connEchu4g, $tentConnex4g) : '';
@@ -905,8 +903,64 @@ class PageDataService
             "Débit de téléchargement de données DL-4G" => "> 5 Mbps",
             "Débit de chargement de données UL-4G" => "> 1 Mbps",
         ];
-          $extractedftp4gData = collect($ftp4GData['data']);
-          dd($extractedftp4gData);
+        $extractedftp4gData = collect($ftp4GData['data']);
+        
+
+        $tenTelDl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Tentatives de téléchargement (DL-4G)')['Nombre'];
+        $debitTelDl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Débit de téléchargement de données DL-4G')['Nombre'];
+        $ftpDl4gEchu = $extractedftp4gData->firstwhere('FTP 4G', 'Connexion FTP DL-4G échouées')['Nombre'];
+        $tenCharUl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Tentatives de chargement (UL-4G)')['Nombre'];
+        $debitCharUl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Débit de chargement de données UL-4G')['Nombre'];
+        $ftpUl4gEchu = $extractedftp4gData->firstwhere('FTP 4G', 'Connexion FTP UL-4G échouées')['Nombre'];
+
+        $generatePercentftp4g = function ($value, $total = null) {
+            if ($value === '-' || $value === null || $value === '' || $total === 0) {
+                return '-';
+            }
+            return number_format(($value / $total) * 100, 2, ',', '') . ' %';
+        };
+
+        $tauxTenTelDl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Tentatives de téléchargement (DL-4G)')['Taux/Valeur'];
+        $tauxDebitTelDl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Débit de téléchargement de données DL-4G')['Taux/Valeur'];
+        $tauxFtpDl4gEchu = $ftpDl4gEchu > 0 ? $generatePercentftp4g($ftpDl4gEchu, $tenTelDl4g) : '';
+        $tauxTenCharUl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Tentatives de chargement (UL-4G)')['Taux/Valeur'];
+        $tauxDebitCharUl4g = $extractedftp4gData->firstwhere('FTP 4G', 'Débit de chargement de données UL-4G')['Taux/Valeur'];
+        $tauxFtpUl4gEchu = $ftpUl4gEchu > 0 ? $generatePercentftp4g($ftpUl4gEchu, $tenCharUl4g) : '';
+
+        $servicesftp4g = [
+            "Tentatives de téléchargement (DL-4G)" => [
+                'nombre' => $tenTelDl4g,
+                'taux' => $tauxTenTelDl4g,
+                'seuil' => '-',
+            ],
+            "Débit de téléchargement de données DL-4G" => [
+                'nombre' => $debitTelDl4g,
+                'taux' => $tauxDebitTelDl4g,
+                'seuil' => $seuilsftp4g["Débit de téléchargement de données DL-4G"],
+            ],
+            "Connexion FTP DL-4G échouées" => [
+                'nombre' => $ftpDl4gEchu,
+                'taux' => $tauxFtpDl4gEchu,
+                'seuil' => '-',
+            ],
+            "Tentatives de chargement (UL-4G)" => [
+                'nombre' => $tenCharUl4g,
+                'taux' => $tauxTenCharUl4g,
+                'seuil' => '-',
+            ],
+            "Débit de chargement de données UL-4G" => [
+                'nombre' => $debitCharUl4g,
+                'taux' => $tauxDebitCharUl4g,
+                'seuil' => $seuilsftp4g["Débit de chargement de données UL-4G"],
+            ],
+            "Connexion FTP UL-4G échouées" => [
+                'nombre' => $ftpUl4gEchu,
+                'taux' => $tauxFtpUl4gEchu,
+                'seuil' => '-',
+            ]
+
+        ];
+
 
         // 🔸 En-têtes du tableau
         $tableFtp4G->addRow();
@@ -916,74 +970,62 @@ class PageDataService
         $tableFtp4G->addCell(2000)->addText('Seuil ARCEP', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
         $tableFtp4G->addCell(2000)->addText('Conformité', ['bold' => true, 'size' => 10], ['alignment' => Jc::CENTER]);
 
-        // 🔸 Boucle sur les vraies données FTP 4G lues depuis Excel
-        foreach ($ftp4GData as $row) {
-            $service = htmlspecialchars(strip_tags((string) ($row['FTP 4G'] ?? '-')));
-            $nombre = htmlspecialchars(strip_tags((string) ($row['Nombre'] ?? '-')));
-            $taux = htmlspecialchars(strip_tags((string) ($row['Taux/Valeur'] ?? '-')));
-            $seuil = htmlspecialchars(strip_tags((string) ($row['Seuil ARCEP'] ?? '-')));
-
-            $confRaw = $row['Conformité'] ?? '-';
-            if (is_array($confRaw)) {
-                $confRaw = implode(', ', $confRaw);
-            }
-            $conf = htmlspecialchars(strip_tags((string) $confRaw));
-
+        // Boucle sur les services FTP 4G
+        foreach ($servicesftp4g as $service => $data) {
+            // Nettoyer les valeurs pour l'affichage
+            $tauxAffiche = $data['taux'];
+            $seuilAffiche = $data['seuil'] !== '-' ? $data['seuil'] : '-';
+            
+            // Vérifier la conformité en utilisant la fonction existante
+            $conformite = $this->verifierConformite($tauxAffiche, $seuilAffiche);
+            
+            // Ajouter la ligne au tableau
             $tableFtp4G->addRow();
             $tableFtp4G->addCell(2500)->addText($service, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($nombre, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($taux, ['size' => 10], ['alignment' => Jc::CENTER]);
-            $tableFtp4G->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
-
-            $color = match (strtolower($conf)) {
-                'conforme' => '008000',
-                'non conforme' => 'FF0000',
-                default => '000000'
-            };
-            $tableFtp4G->addCell(2000)->addText($conf, ['size' => 10, 'color' => $color], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($data['nombre'], ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($tauxAffiche, ['size' => 10], ['alignment' => Jc::CENTER]);
+            $tableFtp4G->addCell(2000)->addText($seuilAffiche, ['size' => 10], ['alignment' => Jc::CENTER]);
+            
+            // Définir la couleur en fonction de la conformité
+            $color = '000000';
+            if ($conformite === 'Conforme') {
+                $color = '008000';
+            } elseif ($conformite === 'Non conforme') {
+                $color = 'FF0000';
+            }
+            
+            $tableFtp4G->addCell(2000)->addText(
+                $conformite, 
+                ['size' => 10, 'color' => $color], 
+                ['alignment' => Jc::CENTER]
+            );
         }
 
         $section->addTextBreak(2);
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP DL-4G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // Graphique pour le débit de téléchargement DL-4G
+        $this->addDataChart(
+            $section,
+            str_replace(['Mbps', ' '], '', $tauxDebitTelDl4g),
+            'debit',
+            "- Histogramme du taux d’échec de connexion FTP DL-4G ",
+            [
+                "Débit minimum requis" => str_replace('Mbps', '', $seuilsftp4g["Débit de téléchargement de données DL-4G"])
+            ]
         );
-
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_ftp_dl']) && file_exists($imagePaths['histo_4g_ftp_dl'])) {
-            $section->addImage($imagePaths['histo_4g_ftp_dl'], [
-                'width' => 200,
-
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
-
         $section->addTextBreak(2);
 
-        // --- Ajout du titre pour l'histogramme ---
-        $section->addText(
-            "Histogramme du taux d’échec de connexion FTP UL-4G ",
-            ['bold' => true, 'size' => 12],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 200]
+        // Graphique pour le débit de téléchargement UL-4G
+        $this->addDataChart(
+            $section,
+            str_replace(['Mbps', ' '], '', $tauxDebitCharUl4g),
+            'debit',
+            "- Histogramme du taux d’échec de connexion FTP UL-4G ",
+            [
+                "Débit minimum requis" => str_replace('Mbps', '', $seuilsftp4g["Débit de chargement de données UL-4G"])
+            ]
         );
-
-        // --- Vérification et insertion de l'image uploadée ---
-        if (!empty($imagePaths['histo_4g_ftp_ul']) && file_exists($imagePaths['histo_4g_ftp_ul'])) {
-            $section->addImage($imagePaths['histo_4g_ftp_ul'], [
-                'width' => 200,
-
-                'wrappingStyle' => 'inline',
-                'alignment' => Jc::CENTER,
-            ]);
-        } else {
-            $section->addText('(Image manquante)', ['name' => 'Arial'], ['alignment' => Jc::CENTER]);
-        }
+        $section->addTextBreak(2);
 
         $this->wordHelper->addFooter($section);
     }
