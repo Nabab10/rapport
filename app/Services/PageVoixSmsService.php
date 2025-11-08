@@ -19,6 +19,108 @@ class PageVoixSmsService
     }
 
     /**
+     * Calcule et retourne les données de voix à partir des données extraites
+     * 
+     * @param array $voixData
+     * @param array $data
+     * @return array
+     */
+    public function getDonneesVoix($voixData, $data)
+    {
+        $seuilsArcepAppel = [
+            "Zone 1" => [
+                "Tentatives d'appels Voix" => "300",
+                "Appels établis" => "-",
+                "Taux de communications réussies" => "≥ 99 %",
+                "Taux de blocage des appels" => "< 1 %",
+                "Taux de coupure des appels" => "< 1 %",
+                "MOS : Note requise" => "≥ 2,8",
+            ],
+            "Zone 2" => [
+                "Tentatives d'appels Voix" => "150",
+                "Appels établis" => "-",
+                "Taux de communications réussies" => "≥ 99 %",
+                "Taux de blocage des appels" => "< 1 %",
+                "Taux de coupure des appels" => "< 1 %",
+                "MOS : Note requise" => "≥ 2,8",
+            ],
+            "Zone 3" => [
+                "Tentatives d'appels Voix" => "100",
+                "Appels établis" => "-",
+                "Taux de communications réussies" => "≥ 95 %",
+                "Taux de blocage des appels" => "< 5 %",
+                "Taux de coupure des appels" => "< 5 %",
+                "MOS : Note requise" => "≥ 2,8",
+            ],
+        ];
+
+        $typeZoneRaw = $data['data']['TYPE DE ZONE'] ?? '';
+        $typeZone = ucfirst(strtolower(trim($typeZoneRaw)));
+        $typeZone = str_replace('zone', 'Zone ', $typeZone);
+
+        $seuils = $seuilsArcepAppel[$typeZone];
+
+        $extractedVoixData = collect($voixData['data']);
+
+        $mosTaux = $extractedVoixData->firstWhere('Service Voix', "MOS : Note requise")['Taux'] ?? '-';
+        $nbrTentatives = (int) ($extractedVoixData->firstWhere('Service Voix', "Tentatives d’appels Voix")['Nombre']);
+        $nbrEtablis = (int) ($extractedVoixData->firstWhere('Service Voix', "Appels établis")['Nombre']);
+        $nbrCoupure = (int) ($extractedVoixData->firstWhere('Service Voix', "Taux de coupure des appels")['Nombre']);
+        $nbrBlocage = max(0, $nbrTentatives - $nbrEtablis);
+        $nbreReussie = max(0, $nbrEtablis - $nbrCoupure);
+
+
+        $generatePercent = function ($value, $total = null) {
+            if ($value === '-' || $value === null || $value === '' || $total === 0) {
+                return '-';
+            }
+            return number_format(($value / $total) * 100, 2, ',', '') . ' %';
+        };
+
+        // Calcul des taux
+        $tauxBlocage = $nbrTentatives > 0 ? $generatePercent($nbrBlocage, $nbrTentatives) : '';
+        $tauxSucces = $nbrTentatives > 0 ? $generatePercent($nbreReussie, $nbrTentatives) : '';
+        $tauxCoupure = $nbrCoupure > 0 ? $generatePercent($nbrCoupure, $nbrTentatives) : '';
+        // dd($tauxBlocage, $tauxSucces,        $tauxCoupure);
+
+        return [
+            'Taux de communications réussies' => $tauxSucces,
+            'Taux de blocage des appels' => $tauxBlocage,
+            'Taux de coupure des appels' => $tauxCoupure,
+            'MOS : Note requise' => $mosTaux,
+        ];
+    }
+
+    /**
+     * Calcule et retourne les données SMS à partir des données extraites
+     * 
+     * @param array $smsData
+     * @param array $data
+     * @return array
+     */
+    public function getDonneesSms($smsData, $data)
+    {
+        $extractedSmsData = collect($smsData['data'] ?? []);
+
+        // Calcul des métriques SMS
+        // Note: firstWhere cherche dans la clé "Tentatives d'envoi de SMS" pour trouver les valeurs
+        $tentativesSmsItem = $extractedSmsData->firstWhere("Tentatives d'envoi de SMS", "Tentatives de SMS");
+        $tentativesSms = $tentativesSmsItem ? (int) ($tentativesSmsItem['Nombre'] ?? 0) : 0;
+
+        $smsReussisItem = $extractedSmsData->firstWhere("Tentatives d'envoi de SMS", "SMS envoyés et reçus avec succès dans un délai < 6 s");
+        $smsReussis = $smsReussisItem ? (int) ($smsReussisItem['Nombre'] ?? 0) : 0;
+
+        // Calcul du taux de réussite
+        $tauxReussite = $tentativesSms > 0
+            ? number_format(($smsReussis / $tentativesSms) * 100, 2, ',', '') . ' %'
+            : '-';
+
+        return [
+            'Taux de succès d\'envoi et de réception des SMS dans un délai < 6 s' => $tauxReussite,
+        ];
+    }
+
+    /**
      * Nettoie les fichiers temporaires des graphiques plus anciens qu'une heure
      */
     private function xmlSafe($text): string
@@ -61,18 +163,52 @@ class PageVoixSmsService
                 'taux_reussite' => 'Taux de communications réussies',
                 'taux_blocage' => 'Taux de blocage des appels',
                 'taux_coupure' => 'Taux de coupure des appels',
-                'mos' => 'MOS : Note requise'
+                'mos' => 'MOS : Note requise',
+                'sms_reussite' => 'Taux de SMS réussis < 6s'
             ];
 
             // Récupérer le libellé du seuil pour le titre
-            $seuilLabel = $metricToSeuilMap[$metricType];
-
-            // Extraire la valeur numérique du seuil ARCEP
-            $seuilValue = $seuilsArcep[$seuilLabel];
-            if (is_string($seuilValue)) {
-                // Nettoyer la valeur du seuil (supprimer les caractères non numériques)
-                $seuilValue = (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+            $seuilLabel = null;
+            $seuilValue = null;
+            
+            // Vérifier si c'est un SMS en cherchant la clé spécifique
+            if ($seuilsArcep && is_array($seuilsArcep) && isset($seuilsArcep['Taux de SMS réussis < 6s'])) {
+                $seuilLabel = 'Taux de SMS réussis < 6s';
+                $seuilValue = $seuilsArcep[$seuilLabel];
+                Log::info("Seuil SMS trouvé: {$seuilLabel} = " . print_r($seuilValue, true));
+            } else {
+                // Utiliser le mapping standard pour les autres types
+                $seuilLabel = $metricToSeuilMap[$metricType] ?? null;
+                if ($seuilLabel && isset($seuilsArcep[$seuilLabel])) {
+                    $seuilValue = $seuilsArcep[$seuilLabel];
+                } elseif ($seuilsArcep && is_array($seuilsArcep) && !empty($seuilsArcep)) {
+                    // Si la clé n'existe pas, prendre la première valeur disponible
+                    $seuilValue = reset($seuilsArcep);
+                    $seuilLabel = key($seuilsArcep);
+                    $metricKey = isset($metricToSeuilMap[$metricType]) ? $metricToSeuilMap[$metricType] : 'N/A';
+                    Log::warning("Clé {$metricKey} non trouvée, utilisation de la première valeur: {$seuilLabel}");
+                }
             }
+            
+            if ($seuilValue === null) {
+                $seuilsKeys = $seuilsArcep && is_array($seuilsArcep) ? array_keys($seuilsArcep) : [];
+                Log::error("Seuil non trouvé pour {$metricType}. Seuils disponibles: " . print_r($seuilsKeys, true));
+                return null;
+            }
+            
+            // Convertir le seuil en valeur numérique
+            if (is_string($seuilValue)) {
+                // Nettoyer la valeur du seuil (supprimer les caractères non numériques sauf les opérateurs)
+                $seuilClean = preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+                $seuilValue = (float) $seuilClean;
+            } elseif (is_numeric($seuilValue)) {
+                $seuilValue = (float) $seuilValue;
+            } else {
+                Log::error("Format de seuil invalide pour {$metricType}: " . print_r($seuilValue, true));
+                return null;
+            }
+            
+            Log::info("Seuil final pour {$metricType}: {$seuilValue} (depuis {$seuilLabel})");
 
             // Pour les taux de blocage et de coupure, on utilise la valeur absolue
             if (in_array($metricType, ['taux_blocage', 'taux_coupure'])) {
@@ -167,20 +303,23 @@ class PageVoixSmsService
                                 'ticks' => [
                                     'beginAtZero' => true,
                                     'max' => $metricType === 'mos' ? 5 : 100,
-                                    'stepSize' => $metricType === 'mos' ? 0.5 : 10,
-                                    'fontSize' => 12
+                                    'stepSize' => $metricType === 'mos' ? 0.5 : 25,
+                                    'fontSize' => 11
                                 ],
                                 'scaleLabel' => [
                                     'display' => true,
                                     'labelString' => $metricType === 'mos' ? 'Score' : 'Pourcentage (%)',
-                                    'fontSize' => 12
+                                    'fontSize' => 11,
+                                    'fontStyle' => 'bold'
                                 ]
                             ]
                         ],
                         'xAxes' => [
                             [
+                                'barPercentage' => 0.6,
+                                'categoryPercentage' => 0.8,
                                 'ticks' => [
-                                    'fontSize' => 12
+                                    'fontSize' => 10
                                 ]
                             ]
                         ]
@@ -188,8 +327,9 @@ class PageVoixSmsService
                 ]
             ];
 
-            $chartConfigJson = json_encode($chartConfig);
-            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=800&height=500&backgroundColor=white';
+            $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            // Réduire la largeur et la hauteur des graphiques voix
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=500&height=350&backgroundColor=white&f=png';
 
             // Création du répertoire s'il n'existe pas
             $tempDir = storage_path('app/temp_charts');
@@ -245,7 +385,6 @@ class PageVoixSmsService
 
             Log::info("Graphique généré avec succès pour {$metricType} : {$tempFile} (" . filesize($tempFile) . " octets)");
             return $tempFile;
-
         } catch (Exception $e) {
             Log::error("Erreur dans generateVoiceChart ({$metricType}): " . $e->getMessage());
             Log::error("StackTrace: " . $e->getTraceAsString());
@@ -262,20 +401,38 @@ class PageVoixSmsService
         );
 
         // Nettoyer et convertir la valeur
-        $numericValue = is_numeric($value)
-            ? floatval($value)
-            : floatval(str_replace([' ', ',', '%'], ['', '.', ''], $value));
+        $numericValue = null;
+        if (is_numeric($value)) {
+            $numericValue = floatval($value);
+        } elseif (is_string($value) && $value !== '-' && $value !== '') {
+            // Nettoyer la chaîne : enlever espaces, virgules, % et convertir
+            $cleanedValue = str_replace([' ', ',', '%'], ['', '.', ''], trim($value));
+            if ($cleanedValue !== '' && is_numeric($cleanedValue)) {
+                $numericValue = floatval($cleanedValue);
+            }
+        }
+
+        // Vérifier que la valeur est valide
+        if ($numericValue === null || !is_numeric($numericValue)) {
+            Log::error("Valeur invalide pour le graphique {$metricType}: " . print_r($value, true));
+            $section->addText(
+                '(Erreur: valeur invalide pour le graphique)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
+                ['alignment' => Jc::CENTER]
+            );
+            return;
+        }
 
         // Générer le graphique avec les seuils ARCEP
         $chartFile = $this->generateVoiceChart($numericValue, $metricType, $seuilsArcep);
 
         if ($chartFile && file_exists($chartFile)) {
             try {
-                // Ajouter un délai pour s'assurer que le fichier est complètement écrit
-                usleep(500000); // 0.5 seconde de délai
+
+                usleep(500000);
 
                 $section->addImage($chartFile, [
-                    'width' => 300,
+                    'width' => 280,
                     'height' => 200,
                     'wrappingStyle' => 'inline',
                     'alignment' => Jc::CENTER,
@@ -490,7 +647,6 @@ class PageVoixSmsService
                 $row->addCell(2000)->addText($taux, $styleConformite, ['size' => 10], ['alignment' => Jc::CENTER]);
                 $row->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
                 $row->addCell(2000)->addText($conformite, $styleConformite, ['size' => 10], ['alignment' => Jc::CENTER]);
-
             } catch (Exception $e) {
                 Log::error('Erreur lors de l\'ajout d\'une ligne au tableau', [
                     'label' => $label,
@@ -500,7 +656,8 @@ class PageVoixSmsService
                 continue;
             }
         }
-        // Generate and add charts for voice metrics with ARCEP thresholds
+        $section->addTextBreak(1);
+      
         $this->addVoiceChart($section, $tauxSucces, 'taux_reussite', '- Taux de communications réussies (appels réussis)', $seuils);
         $this->addVoiceChart($section, $tauxBlocage, 'taux_blocage', '- Taux de blocage des appels', $seuils);
         $this->addVoiceChart($section, $tauxCoupure, 'taux_coupure', '- Taux de coupure des appels', $seuils);
@@ -622,7 +779,6 @@ class PageVoixSmsService
                 $row->addCell(2000)->addText($taux, $styleConformite, ['alignment' => Jc::CENTER]);
                 $row->addCell(2000)->addText($seuil, ['size' => 10], ['alignment' => Jc::CENTER]);
                 $row->addCell(2000)->addText($conformite, $styleConformite, ['alignment' => Jc::CENTER]);
-
             } catch (Exception $e) {
                 Log::error('Erreur lors de l\'ajout d\'une ligne au tableau SMS', [
                     'label' => $label,
@@ -635,22 +791,39 @@ class PageVoixSmsService
 
         $section->addTextBreak(2);
 
-        $this->addVoiceChart(
-            $section,
-            $this->xmlSafe(str_replace(['%', ' '], '', $tauxReussite)),
-            'taux_reussite',
-            $this->xmlSafe('- Taux de SMS reçus avec succès dans un délai < 6 secondes'),
-            [
-                'Taux de SMS réussis < 6s' => 99.0  // Forcer la valeur à 99% sans le symbole %
-            ]
-        );
+        // Préparer la valeur numérique pour le graphique SMS
+        $tauxReussiteNumeric = null;
+        if ($tauxReussite !== '-' && $tauxReussite !== '' && $tauxReussite !== null) {
+            // Nettoyer la valeur : enlever les espaces, virgules, % et convertir
+            $cleanedValue = str_replace([' ', ',', '%'], ['', '.', ''], trim($tauxReussite));
+            if ($cleanedValue !== '' && is_numeric($cleanedValue)) {
+                $tauxReussiteNumeric = floatval($cleanedValue);
+                Log::info("Valeur SMS nettoyée: {$tauxReussite} -> {$tauxReussiteNumeric}");
+            }
+        }
+
+        // Vérifier que la valeur est valide avant de générer le graphique
+        if ($tauxReussiteNumeric !== null && is_numeric($tauxReussiteNumeric) && $tauxReussiteNumeric >= 0) {
+            // Passer le seuil SMS correctement formaté (99% -> 99)
+            $this->addVoiceChart(
+                $section,
+                $tauxReussiteNumeric,
+                'taux_reussite',
+                $this->xmlSafe('- Taux de SMS reçus avec succès dans un délai < 6 secondes'),
+                [
+                    'Taux de SMS réussis < 6s' => '99%'
+                ]
+            );
+        } else {
+            Log::warning("Impossible de générer le graphique SMS : valeur invalide ou manquante ({$tauxReussite})");
+            $section->addText(
+                '(Graphique SMS non disponible: données manquantes)',
+                ['name' => 'Arial', 'color' => 'FF0000', 'italic' => true],
+                ['alignment' => Jc::CENTER]
+            );
+        }
 
         // Pied de page
         $this->wordHelper->addFooter($section);
     }
-
-
-
-
-
 }

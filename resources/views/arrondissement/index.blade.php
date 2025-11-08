@@ -11,19 +11,25 @@
                     <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Arrondissements</h1>
                     <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
                 </div>
-                <a href="#" download
-                    class="flex items-center gap-2 px-5 py-2.5 border-2 border-dashed border-orange-500 text-orange-600  font-medium hover:bg-orange-50 hover:shadow-md hover:scale-105 transition-all duration-200">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                        class="w-5 h-5">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
-                    </svg>
-                    Exemplaire
-                </a>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Arrondissements</h1>
+                        <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
+                    </div>
+                    <a href="{{ asset('storage/Arrondissement_Template.xlsx') }}" download
+                        class="flex items-center gap-2 px-5 py-2.5 border-2 border-dashed border-orange-500 text-orange-600 font-medium hover:bg-orange-50 hover:shadow-md hover:scale-105 transition-all duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                            class="w-5 h-5">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                        </svg>
+                        Exemplaire
+                    </a>
+
+                </div>
 
             </div>
         </div>
-
         <!-- Form Card -->
         <div class="">
             <form action="{{ route('arrondissement.upload') }}" method="POST" enctype="multipart/form-data"
@@ -274,7 +280,7 @@
                 <!-- Divider -->
                 <div class="border-t border-gray-200"></div>
 
-             
+
 
                 <!-- Section 8: Fichier Excel -->
                 <div>
@@ -392,10 +398,10 @@
                 showError("Veuillez sélectionner l'image du niveau de champ 4G (800 MHz) !");
                 return;
             }
-            
 
 
-            
+
+
 
 
             if (!excelFile) {

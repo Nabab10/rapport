@@ -66,8 +66,7 @@ class RapportWordService
         $this->pageCouverture->pageResultatsCouverture($phpWord, $imagePaths, $extractedData['couverture']);
         $this->pageVoixSms->pageResultatsServicesVoixSms($phpWord, $extractedData['voix'], $extractedData['sms'], $data);
         $this->pageData->pageResultatsServiceData($phpWord, $extractedData['data3G'], $extractedData['ftp3G'], $extractedData['data4G'], $extractedData['ftp4G'], $imagePaths, $data);
-        $this->pageKpis->pageRecapKpis($phpWord, $data, );
-        //  $this->pageKpis->pageRecapKpis($phpWord, $data, $extractedData['kpiConformite'], $extractedData['kpivaleurs']);
+        // $this->pageKpis->pageRecapKpis($phpWord, $data, $extractedData['couverture'], $extractedData['voix'], $extractedData['sms']);
         // $this->pageRecommandations->pageRecommandations($phpWord, $extractedData['recommandations']);
         // $this->pageConclusion->pageConclusion($phpWord, $extractedData['conclusion']);
     }

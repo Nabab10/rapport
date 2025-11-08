@@ -12,6 +12,7 @@ use PhpOffice\PhpWord\SimpleType\TblWidth;
 
 class PageCouvertureService
 {
+ 
     protected $wordHelper;
 
     public function __construct(WordHelperService $wordHelper)
@@ -20,10 +21,38 @@ class PageCouvertureService
     }
 
     /**
+     * Calcule et retourne les taux de couverture à partir des données
+     * 
+     * @param array $couvertureData
+     * @return array
+     */
+    public function getTauxCouverture($couvertureData)
+    {
+       
+        $taux2GStr = $couvertureData['data']['2G']['Taux de couverture'] ?? '0%';
+        $taux2G = is_string($taux2GStr) ? floatval(str_replace('%', '', $taux2GStr)) : 0;
+
+        
+        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'] ?? '0%';
+        $taux3G = is_string($taux3GStr) ? floatval(str_replace('%', '', $taux3GStr)) : 0;
+
+        // Calcul du taux 4G
+        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'] ?? '0%';
+        $taux4G = is_string($taux4GStr) ? floatval(str_replace('%', '', $taux4GStr)) : 0;
+
+        return [
+            'taux2G' => $taux2G,
+            'taux3G' => $taux3G,
+            'taux4G' => $taux4G,
+        ];
+    }
+
+    /**
      * Génère les résultats de couverture
      */
     public function pageResultatsCouverture($phpWord, $imagePaths, $couvertureData)
     {
+
         // === Nouvelle section ===
         $section = $phpWord->addSection([
             'orientation' => 'portrait',
@@ -86,9 +115,9 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-       
+
         $taux2GStr = $couvertureData['data']['2G']['Taux de couverture'];
-       
+
         $taux2G = is_string($taux2GStr) ? floatval(str_replace('%', '', $taux2GStr)) : 0;
         $tauxComplementaire = 100 - $taux2G;
         $seuilARCEP = 90;
@@ -119,18 +148,17 @@ class PageCouvertureService
         );
 
         $section->addTextBreak(1);
-        // Générer et insérer le graphique 2G
+       
         $chartImage2G = $this->generateBarChart($taux2G, $tauxComplementaire, '2G', 'RxLevFull', '-87 dBm');
         if ($chartImage2G && file_exists($chartImage2G)) {
             $section->addImage($chartImage2G, [
-                'width' => 400,
-                'height' => 250,
+                'width' => 300,
+                'height' => 210,
                 'alignment' => Jc::CENTER
             ]);
         }
 
         $section->addTextBreak(3);
-
 
         // =======================================================
         // 5.1.2. Niveau du champ 3G
@@ -159,7 +187,7 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'] ;
+        $taux3GStr = $couvertureData['data']['3G']['Taux de couverture'];
         $taux3G = is_string($taux3GStr) ? floatval(str_replace('%', '', $taux3GStr)) : 0;
         $seuilARCEP = 90;
         $conformite3G = ($taux3G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
@@ -190,8 +218,8 @@ class PageCouvertureService
         $chartImage3G = $this->generateBarChart($taux3G, $tauxComplementaire3G, '3G', 'RSCP', '-85 dBm');
         if ($chartImage3G && file_exists($chartImage3G)) {
             $section->addImage($chartImage3G, [
-                'width' => 400,
-                'height' => 250,
+                'width' => 300,
+                'height' => 210,
                 'alignment' => Jc::CENTER
             ]);
         }
@@ -226,7 +254,7 @@ class PageCouvertureService
             'cellMargin' => 80,
         ]);
 
-        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'] ;
+        $taux4GStr = $couvertureData['data']['4G']['Taux de couverture'];
         $taux4G = is_string($taux4GStr) ? floatval(str_replace('%', '', $taux4GStr)) : 0;
         $seuilARCEP = 90;
         $conformite4G = ($taux4G >= $seuilARCEP) ? 'Conforme' : ' Non conforme';
@@ -257,8 +285,8 @@ class PageCouvertureService
         $chartImage4G = $this->generateBarChart($taux4G, $tauxComplementaire4G, '4G', 'RSRP', '-90 dBm');
         if ($chartImage4G && file_exists($chartImage4G)) {
             $section->addImage($chartImage4G, [
-                'width' => 400,
-                'height' => 250,
+                'width' => 300,
+                'height' => 210,
                 'alignment' => Jc::CENTER
             ]);
         }
@@ -293,7 +321,7 @@ class PageCouvertureService
         ]);
 
 
-        $taux4G_800Str = $couvertureData['data']['4G 800']['Taux de couverture'] ;
+        $taux4G_800Str = $couvertureData['data']['4G 800']['Taux de couverture'];
         $taux4G_800 = is_string($taux4G_800Str) ? floatval(str_replace('%', '', $taux4G_800Str)) : 0;
 
         $table4G_800->addRow();
@@ -321,41 +349,38 @@ class PageCouvertureService
         $chartImage4G_800 = $this->generateBarChart($taux4G_800, $tauxComplementaire4G_800, '4G 800 MHz', 'RSRP', '-90 dBm');
         if ($chartImage4G_800 && file_exists($chartImage4G_800)) {
             $section->addImage($chartImage4G_800, [
-                'width' => 400,
-                'height' => 250,
+                'width' => 300,
+                'height' => 210,
                 'alignment' => Jc::CENTER
             ]);
         }
-
         $section->addTextBreak(3);
 
-
         $this->wordHelper->addFooter($section);
+    
     }
 
-    /**
-     * Génère un graphique en barres pour le niveau de signal
-     * @param float $tauxCouverture Le taux de couverture (ex: 98.70)
-     * @param float $tauxComplementaire Le taux complémentaire (ex: 1.30)
-     * @param string $technology La technologie (2G, 3G, 4G, 4G 800 MHz)
-     * @param string $signalType Le type de signal (RxLevFull, RSCP, RSRP)
-     * @param string $threshold Le seuil (ex: -87 dBm, -85 dBm, -90 dBm)
-     * @return string|null Le chemin vers l'image générée ou null en cas d'erreur
-     */
     private function generateBarChart($tauxCouverture, $tauxComplementaire, $technology, $signalType, $threshold)
     {
         try {
-            $tauxCouvertureDecimal = $tauxCouverture / 100;
-            $tauxComplementaireDecimal = $tauxComplementaire / 100;
+            // Utiliser directement les valeurs en pourcentage (0-100)
+            $tauxCouverturePercent = round($tauxCouverture, 2);
+            $tauxComplementairePercent = round($tauxComplementaire, 2);
 
+            // Créer les labels de l'axe Y avec pourcentages manuellement
+            $yAxisLabels = ['0%', '25%', '50%', '75%', '100%'];
+            
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
-                    'labels' => ["(Minimum, {$threshold})", "]{$threshold}; Maximum]"],
+                    'labels' => [
+                        "(Minimum, {$threshold})\n" . $tauxComplementairePercent . "%",
+                        "]{$threshold}; Maximum]\n" . $tauxCouverturePercent . "%"
+                    ],
                     'datasets' => [
                         [
-                            'label' => "{$signalType} (dBm)",
-                            'data' => [$tauxComplementaireDecimal, $tauxCouvertureDecimal],
+                            'label' => "Taux de couverture (%)",
+                            'data' => [$tauxComplementairePercent, $tauxCouverturePercent],
                             'backgroundColor' => [
                                 'rgba(255, 0, 0, 0.8)',
                                 'rgba(0, 176, 80, 0.8)'
@@ -364,56 +389,66 @@ class PageCouvertureService
                                 'rgba(255, 0, 0, 1)',
                                 'rgba(0, 176, 80, 1)'
                             ],
-                            'borderWidth' => 1
+                            'borderWidth' => 2
                         ]
                     ]
                 ],
                 'options' => [
                     'title' => [
                         'display' => true,
-                        'text' => "{$signalType} (dBm)",
-                        'fontSize' => 16
+                        'text' => "{$signalType} (dBm) - Taux de couverture",
+                        'fontSize' => 16,
+                        'fontStyle' => 'bold'
                     ],
                     'legend' => [
-                        'display' => true,
-                        'position' => 'right'
+                        'display' => false
                     ],
                     'scales' => [
                         'yAxes' => [
                             [
                                 'ticks' => [
                                     'beginAtZero' => true,
-                                    'max' => 1,
-                                    'stepSize' => 0.25
+                                    'max' => 100,
+                                    'min' => 0,
+                                    'stepSize' => 25,
+                                    'fontSize' => 12
+                                ],
+                                'scaleLabel' => [
+                                    'display' => true,
+                                    'labelString' => 'Pourcentage (%)',
+                                    'fontSize' => 12,
+                                    'fontStyle' => 'bold'
                                 ]
                             ]
                         ],
                         'xAxes' => [
                             [
+                                'barPercentage' => 0.6,
+                                'categoryPercentage' => 0.8,
                                 'ticks' => [
                                     'fontSize' => 11
                                 ]
                             ]
                         ]
                     ],
-                    // Retirer le plugin JS (QuickChart bloque dessus)
                     'plugins' => [
                         'datalabels' => [
-                            'display' => true,
+                            'anchor' => 'end',
+                            'align' => 'top',
                             'color' => '#000',
                             'font' => [
                                 'weight' => 'bold',
                                 'size' => 14
                             ],
-                            // Formatter texte côté serveur (PHP)
-                            'formatter' => (string) round($tauxCouverture, 2) . '%'
+                            'formatter' => 'function(value) { return value.toFixed(2) + "%"; }'
                         ]
                     ]
                 ]
             ];
 
-            $chartConfigJson = json_encode($chartConfig);
-            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=600&height=400&backgroundColor=white';
+            $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            // Réduire la largeur du graphique pour des barres plus étroites
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=500&height=350&backgroundColor=white&f=png';
 
             $tempDir = storage_path('app/temp_charts');
             if (!file_exists($tempDir)) {
@@ -445,5 +480,7 @@ class PageCouvertureService
             return null;
         }
     }
+
+
 
 }

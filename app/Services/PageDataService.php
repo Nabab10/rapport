@@ -37,7 +37,8 @@ class PageDataService
                 usleep(500000); // 0.5 seconde de délai
 
                 $section->addImage($chartFile, [
-                    'width' => 400,
+                    'width' => 280,
+                    'height' => 200,
                     'wrappingStyle' => 'inline',
                     'alignment' => Jc::CENTER,
                 ]);
@@ -67,38 +68,90 @@ class PageDataService
                 return null;
             }
 
-            // Mapper les types de métriques aux clés des seuils ARCEP
+            // Mapper les types de métriques aux clés possibles des seuils ARCEP
             $metricToSeuilMap = [
-                'taux_reussite' => 'Taux de connexion réussie à internet',
-                'taux_echec' => 'Taux d\'échec de connexion à internet',
-                'duree_etablissement' => 'Durée moyenne d\'établissement d\'une connexion internet (s)',
-                'debit' => 'Débit moyen de transmission de données (Mbps)'
+                'taux_reussite' => [
+                    'Taux de connexion réussie à internet',
+                    'Taux de connexions réussies'
+                ],
+                'taux_echec' => [
+                    'Taux d\'échec de connexion à internet',
+                    'Taux d\'échec de connexion',
+                    'Taux d\'échec de connexion FTP DL ',
+                    'Taux d\'échec de connexion FTP UL '
+                ],
+                'duree_etablissement' => [
+                    'Durée moyenne d\'établissement d\'une connexion internet (s)'
+                ],
+                'debit' => [
+                    'Débit moyen de transmission de données (Mbps)',
+                    'Débit de téléchargement de données DL-3G',
+                    'Débit de chargement de données UL-3G',
+                    'Débit de téléchargement de données DL-4G',
+                    'Débit de chargement de données UL-4G',
+                    'Débit minimum requis'
+                ]
             ];
 
             // Récupérer le libellé du seuil pour le titre
-            $seuilLabel = $metricToSeuilMap[$metricType] ?? null;
-            $seuilValue = $seuilLabel ? ($seuilsArcep[$seuilLabel] ?? null) : null;
+            $seuilValue = null;
+            $seuilLabel = null;
+            
+            if (isset($metricToSeuilMap[$metricType]) && is_array($seuilsArcep) && !empty($seuilsArcep)) {
+                // Essayer de trouver le seuil en cherchant dans les clés possibles
+                foreach ($metricToSeuilMap[$metricType] as $possibleKey) {
+                    if (isset($seuilsArcep[$possibleKey])) {
+                        $seuilValue = $seuilsArcep[$possibleKey];
+                        $seuilLabel = $possibleKey;
+                        break;
+                    }
+                }
+                
+                // Si pas trouvé, prendre la première valeur disponible pour ce type de métrique
+                if ($seuilValue === null && !empty($seuilsArcep)) {
+                    $seuilValue = reset($seuilsArcep);
+                    $seuilLabel = key($seuilsArcep);
+                    Log::info("Seuil non trouvé avec les clés standard pour {$metricType}, utilisation de: {$seuilLabel}");
+                }
+            }
 
-            // Nettoyer la valeur du seuil si nécessaire
-            if (is_string($seuilValue)) {
-                $seuilValue = (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+            // Nettoyer la valeur du seuil si nécessaire et convertir en numérique
+            $seuilValueNumeric = null;
+            $seuilValueOriginal = $seuilValue; // Garder la version originale pour l'affichage
+            
+            if ($seuilValue !== null) {
+                if (is_string($seuilValue)) {
+                    // Extraire la valeur numérique du seuil
+                    $seuilClean = preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+                    $seuilValueNumeric = (float) $seuilClean;
+                    
+                    // Conversion kbps vers Mbps pour les débits si nécessaire
+                    if ($metricType === 'debit' && (stripos($seuilValue, 'kbps') !== false)) {
+                        $seuilValueNumeric = $seuilValueNumeric / 1000; // Convertir kbps en Mbps
+                    }
+                } elseif (is_numeric($seuilValue)) {
+                    $seuilValueNumeric = (float) $seuilValue;
+                }
             }
 
             // Déterminer si la valeur est conforme
             $isGood = true;
-            if ($seuilValue !== null) {
+            if ($seuilValueNumeric !== null) {
                 if (in_array($metricType, ['taux_echec', 'duree_etablissement'])) {
-                    $isGood = $numericValue <= $seuilValue; // Pour les taux d'échec et durées, on veut une valeur inférieure au seuil
+                    $isGood = $numericValue <= $seuilValueNumeric; // Pour les taux d'échec et durées, on veut une valeur inférieure au seuil
                 } else {
-                    $isGood = $numericValue >= $seuilValue; // Pour les taux de réussite et débits, on veut une valeur supérieure
+                    $isGood = $numericValue >= $seuilValueNumeric; // Pour les taux de réussite et débits, on veut une valeur supérieure
                 }
             }
+            
+            // Utiliser la valeur numérique pour les calculs et l'affichage
+            $seuilValue = $seuilValueNumeric;
 
-            // Définir les couleurs
-            $barColor = $isGood ? 'rgba(75, 192, 192, 0.6)' : 'rgba(255, 99, 132, 0.6)';
-            $borderColor = $isGood ? 'rgba(75, 192, 192, 1)' : 'rgba(255, 99, 132, 1)';
-            $seuilBarColor = 'rgba(54, 162, 235, 0.6)';
-            $seuilBorderColor = 'rgba(54, 162, 235, 1)';
+            // Définir les couleurs (uniformisées avec les autres services)
+            $barColor = $isGood ? 'rgba(0, 176, 80, 0.8)' : 'rgba(255, 0, 0, 0.8)';
+            $borderColor = $isGood ? 'rgba(0, 176, 80, 1)' : 'rgba(255, 0, 0, 1)';
+            $seuilBarColor = 'rgba(169, 169, 169, 0.8)';
+            $seuilBorderColor = 'rgba(105, 105, 105, 0.8)';
 
             // Préparer les libellés et unités
             $labels = [
@@ -120,15 +173,22 @@ class PageDataService
             if ($seuilValue !== null) {
                 $chartTitle .= ' - Seuil ARCEP: ' .
                     (in_array($metricType, ['taux_echec', 'duree_etablissement']) ? '≤ ' : '≥ ') .
-                    $seuilValue . ' ' . $unit;
+                    number_format($seuilValue, 2, '.', '') . ' ' . $unit;
             }
+
+            // Préparer les labels avec conformité (comme dans les autres services)
+            $conformiteTexte = $isGood ? 'Conforme' : 'Non conforme';
+            $labelsData = $seuilValue !== null
+                ? [
+                    'Seuil ARCEP',
+                    'Valeur mesurée\n(' . $conformiteTexte . ')'
+                ]
+                : ['Valeur mesurée'];
 
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
-                    'labels' => $seuilValue !== null
-                        ? ['Seuil ARCEP', 'Valeur mesurée']
-                        : ['Valeur mesurée'],
+                    'labels' => $labelsData,
                     'datasets' => [
                         [
                             'label' => $labels,
@@ -141,7 +201,7 @@ class PageDataService
                             'borderColor' => $seuilValue !== null
                                 ? [$seuilBorderColor, $borderColor]
                                 : [$borderColor],
-                            'borderWidth' => 1
+                            'borderWidth' => 2
                         ]
                     ]
                 ],
@@ -155,11 +215,24 @@ class PageDataService
                     'scales' => [
                         'yAxes' => [
                             [
-                                'ticks' => ['beginAtZero' => true],
+                                'ticks' => [
+                                    'beginAtZero' => true,
+                                    'fontSize' => 11
+                                ],
                                 'scaleLabel' => [
                                     'display' => true,
                                     'labelString' => $unit,
-                                    'fontSize' => 12
+                                    'fontSize' => 11,
+                                    'fontStyle' => 'bold'
+                                ]
+                            ]
+                        ],
+                        'xAxes' => [
+                            [
+                                'barPercentage' => 0.6,
+                                'categoryPercentage' => 0.8,
+                                'ticks' => [
+                                    'fontSize' => 10
                                 ]
                             ]
                         ]
@@ -167,9 +240,9 @@ class PageDataService
                 ]
             ];
 
-            // Générer l'URL du graphique
-            $chartConfigJson = json_encode($chartConfig);
-            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=800&height=500&backgroundColor=white';
+            // Générer l'URL du graphique (dimensions uniformisées avec les autres services)
+            $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=500&height=350&backgroundColor=white&f=png';
 
             // Créer le répertoire de stockage si nécessaire
             $tempDir = storage_path('app/temp_charts');
@@ -503,7 +576,9 @@ class PageDataService
             str_replace(['%', ' '], '', $tauxConnexionEchu),
             'taux_echec',
             '- Histogramme du taux d\'échec de connexion en 3G',
-            $seuils3g
+            [
+                'Taux d\'échec de connexion à internet' => $seuils3g['Taux d\'échec de connexion à internet'] ?? '3%'
+            ]
         );
 
         $section->addTextBreak(2);
@@ -672,7 +747,9 @@ class PageDataService
             str_replace(['%', ' '], '', $tauxFtpDl3gEchu),
             'taux_echec',
             $titreDl,
-            $seuilsArcepFtp3g
+            [
+                'Taux d\'échec de connexion FTP DL ' => $seuils3gftp['Taux d\'échec de connexion FTP DL '] ?? '< 3%'
+            ]
         );
         $section->addTextBreak(2);
 
@@ -683,7 +760,9 @@ class PageDataService
             str_replace(['%', ' '], '', $tauxFtpUl3gEchu),
             'taux_echec',
             $titreUl,
-            $seuilsArcepFtp3g
+            [
+                'Taux d\'échec de connexion FTP UL ' => $seuils3gftp['Taux d\'échec de connexion FTP UL '] ?? '< 3%'
+            ]
         );
         $section->addTextBreak(2);
 
@@ -858,19 +937,21 @@ class PageDataService
             'taux_echec',
             "- Histogramme du taux de connexion à internet échouées en 4G ",
             [
-                "Taux d'échec de connexion" => $seuil4g["Taux d'échec de connexion"]
+                "Taux d'échec de connexion" => $seuil4g["Taux d'échec de connexion"] ?? "< 3%"
             ]
         );
         $section->addTextBreak(2);
 
         // Graphique pour le taux de connexions réussies 4G
+        // Note: Pour 4G, on compare avec le taux de coupure (le complémentaire du taux d'échec)
+        // Mais ici on veut afficher le seuil de coupure comme référence
         $this->addDataChart(
             $section,
             str_replace(['%', ' '], '', $tauxConnInterReu4g),
             'taux_reussite',
             "- Histogramme du taux de connexion à internet réussies en 4G ",
             [
-                "Taux de connexions réussies" => "100%"
+                "Taux de connexions réussies" => "≥ " . (100 - (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuil4g["Taux d'échec de connexion"] ?? "3%"))) . "%"
             ]
         );
         $section->addTextBreak(2);
@@ -1006,23 +1087,23 @@ class PageDataService
         // Graphique pour le débit de téléchargement DL-4G
         $this->addDataChart(
             $section,
-            str_replace(['Mbps', ' '], '', $tauxDebitTelDl4g),
+            str_replace(['Mbps', 'kbps', ' ', '>'], '', $tauxDebitTelDl4g),
             'debit',
-            "- Histogramme du taux d’échec de connexion FTP DL-4G ",
+            "- Histogramme du débit de téléchargement FTP DL-4G ",
             [
-                "Débit minimum requis" => str_replace('Mbps', '', $seuilsftp4g["Débit de téléchargement de données DL-4G"])
+                "Débit de téléchargement de données DL-4G" => $seuilsftp4g["Débit de téléchargement de données DL-4G"] ?? "> 5 Mbps"
             ]
         );
         $section->addTextBreak(2);
 
-        // Graphique pour le débit de téléchargement UL-4G
+        // Graphique pour le débit de chargement UL-4G
         $this->addDataChart(
             $section,
-            str_replace(['Mbps', ' '], '', $tauxDebitCharUl4g),
+            str_replace(['Mbps', 'kbps', ' ', '>'], '', $tauxDebitCharUl4g),
             'debit',
-            "- Histogramme du taux d’échec de connexion FTP UL-4G ",
+            "- Histogramme du débit de chargement FTP UL-4G ",
             [
-                "Débit minimum requis" => str_replace('Mbps', '', $seuilsftp4g["Débit de chargement de données UL-4G"])
+                "Débit de chargement de données UL-4G" => $seuilsftp4g["Débit de chargement de données UL-4G"] ?? "> 1 Mbps"
             ]
         );
         $section->addTextBreak(2);
