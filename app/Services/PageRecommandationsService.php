@@ -80,11 +80,14 @@ class PageRecommandationsService
         );
         $section->addTextBreak(2);
 
-        // Création du tableau
+        // Création du tableau avec largeur totale définie (9000 comme les autres tableaux)
         $table = $section->addTable([
             'borderSize' => 12,
             'borderColor' => '000000',
             'cellMargin' => 80,
+            'width' => 9000,
+            'unit' => TblWidth::TWIP,
+            'alignment' => JcTable::CENTER,
         ]);
 
         // Calculer les conformités par service
@@ -98,10 +101,10 @@ class PageRecommandationsService
         $cellCenter = ['valign' => 'center'];
         $center = ['alignment' => Jc::CENTER];
         
-        $table->addCell(2000, $cellCenter)->addText("Services", $headerStyle, $center);
-        $table->addCell(1500, $cellCenter)->addText("Nombre de KPIs ARCEP", $headerStyle, $center);
-        $table->addCell(2000, $cellCenter)->addText("Nombre de KPIs conformes", $headerStyle, $center);
-        $table->addCell(5500, ['valign' => 'top'])->addText("Recommandations", $headerStyle, $center);
+        $table->addCell(1600, $cellCenter)->addText("Services", $headerStyle, $center);
+        $table->addCell(1300, $cellCenter)->addText("Nombre de KPIs ARCEP", $headerStyle, $center);
+        $table->addCell(1300, $cellCenter)->addText("Nombre de KPIs conformes", $headerStyle, $center);
+        $table->addCell(4800, ['valign' => 'top'])->addText("Recommandations", $headerStyle, $center);
 
         // Contenu - boucler sur les données
         foreach ($recommandationsData as $row) {
@@ -109,21 +112,21 @@ class PageRecommandationsService
             
             // Service
             $service = htmlspecialchars($row['service'] ?? '-', ENT_QUOTES, 'UTF-8');
-            $table->addCell(2000, $cellCenter)->addText($service, ['name' => 'Arial', 'size' => 10], ['alignment' => Jc::LEFT]);
+            $table->addCell(1600, $cellCenter)->addText($service, ['name' => 'Arial', 'size' => 10], ['alignment' => Jc::LEFT]);
             
             // Nombre de KPIs ARCEP
             $kpisArcep = htmlspecialchars((string)($row['kpis_arcep'] ?? '-'), ENT_QUOTES, 'UTF-8');
-            $table->addCell(1500, $cellCenter)->addText($kpisArcep, ['name' => 'Arial', 'size' => 10], $center);
+            $table->addCell(1300, $cellCenter)->addText($kpisArcep, ['name' => 'Arial', 'size' => 10], $center);
             
             // Nombre de KPIs conformes (calculé depuis les données KPI)
             $serviceKey = $row['service'] ?? '';
             $nbConformes = $conformitesParService[$serviceKey]['conformes'] ?? 0;
             $nbConformesFormatted = str_pad((string)$nbConformes, 2, '0', STR_PAD_LEFT); // Format "03" au lieu de "3"
-            $table->addCell(2000, $cellCenter)->addText($nbConformesFormatted, ['name' => 'Arial', 'size' => 10], $center);
+            $table->addCell(1300, $cellCenter)->addText($nbConformesFormatted, ['name' => 'Arial', 'size' => 10], $center);
             
             // Recommandations (gérer les sauts de ligne)
             $recommandation = $row['recommandation'] ?? $row['recommandations'] ?? '-';
-            $cellRecommandation = $table->addCell(5500, ['valign' => 'top']);
+            $cellRecommandation = $table->addCell(4800, ['valign' => 'top']);
             
             if ($recommandation !== '-' && !empty(trim($recommandation))) {
                 // Nettoyer et diviser par lignes (avant htmlspecialchars pour préserver les \n)
@@ -131,7 +134,7 @@ class PageRecommandationsService
                 $lines = explode("\n", $recommandation);
                 
                 // Ajouter chaque ligne avec un saut de ligne si nécessaire
-                foreach ($lines as $index => $line) {
+                foreach ($lines as $index => $line) { 
                     $line = trim($line);
                     if (!empty($line)) {
                         if ($index > 0) {

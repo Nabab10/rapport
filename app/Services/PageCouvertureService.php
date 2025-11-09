@@ -440,7 +440,18 @@ class PageCouvertureService
                         'rgba(255, 0, 0, 1)',
                         'rgba(0, 176, 80, 1)'
                     ],
-                    'borderWidth' => 2
+                    'borderWidth' => 2,
+                    'datalabels' => [
+                        'display' => true,
+                        'anchor' => 'end',
+                        'align' => 'top',
+                        'color' => '#000',
+                        'font' => [
+                            'weight' => 'bold',
+                            'size' => 14
+                        ],
+                        'formatter' => 'function(value) { return value.toFixed(2) + "%"; }'
+                    ]
                 ]
             ];
             
@@ -448,7 +459,7 @@ class PageCouvertureService
           
             if ($seuilARCEP !== null) {
                 $datasets[] = [
-                    'label' => "Seuil ARCEP ({$seuilARCEP}%)",
+                    'label' => '', // Pas de label pour éviter l'affichage
                     'type' => 'line',
                     'data' => [$seuilARCEP, $seuilARCEP],
                     'backgroundColor' => 'rgba(169, 169, 169, 0.0)',
@@ -464,7 +475,10 @@ class PageCouvertureService
                     'steppedLine' => false,
                     'spanGaps' => false,
                     'showLine' => true,
-                    'lineTension' => 0
+                    'lineTension' => 0,
+                    'datalabels' => [
+                        'display' => false // Désactiver explicitement les labels pour ce dataset
+                    ]
                 ];
             }
             
@@ -517,6 +531,7 @@ class PageCouvertureService
                     ],
                     'plugins' => [
                         'datalabels' => [
+                            'display' => true,
                             'anchor' => 'end',
                             'align' => 'top',
                             'color' => '#000',
@@ -524,11 +539,18 @@ class PageCouvertureService
                                 'weight' => 'bold',
                                 'size' => 14
                             ],
-                            'formatter' => 'function(value, context) { if (context.datasetIndex === 0) { return value.toFixed(2) + "%"; } return ""; }'
+                            'formatter' => 'function(value, context) { if (context.datasetIndex === 0) { return value.toFixed(2) + "%"; } return ""; }',
+                            'filter' => 'function(context) { return context.datasetIndex === 0; }'
                         ]
                     ]
                 ]
             ];
+
+            // Retirer les datalabels du dataset des barres puisque maintenant c'est global
+            if (isset($datasets[0]['datalabels'])) {
+                unset($datasets[0]['datalabels']);
+            }
+            $chartConfig['data']['datasets'] = $datasets;
 
             $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             // Réduire la largeur du graphique pour des barres plus étroites
@@ -564,7 +586,5 @@ class PageCouvertureService
             return null;
         }
     }
-
-
 
 }

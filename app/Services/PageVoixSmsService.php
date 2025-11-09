@@ -262,7 +262,10 @@ class PageVoixSmsService
                 'steppedLine' => false,
                 'spanGaps' => false,
                 'showLine' => true,
-                'lineTension' => 0
+                'lineTension' => 0,
+                'datalabels' => [
+                    'display' => false // Désactiver explicitement les labels pour ce dataset
+                ]
             ];
 
             // Déterminer les limites de l'axe Y
@@ -316,6 +319,7 @@ class PageVoixSmsService
                     ],
                     'plugins' => [
                         'datalabels' => [
+                            'display' => true,
                             'anchor' => 'end',
                             'align' => 'top',
                             'color' => '#000',
@@ -331,8 +335,8 @@ class PageVoixSmsService
                                 // Pas de label pour la ligne de seuil ou les valeurs null
                                 return ""; 
                             }',
-                            'display' => 'function(context) {
-                                // Afficher les labels uniquement pour les barres et seulement si la valeur existe
+                            'filter' => 'function(context) {
+                                // Afficher les labels uniquement pour les barres (datasetIndex === 0) et seulement si la valeur existe
                                 if (context.datasetIndex === 0) {
                                     var value = context.chart.data.datasets[context.datasetIndex].data[context.dataIndex];
                                     return value !== null && value !== undefined;
@@ -617,7 +621,10 @@ class PageVoixSmsService
                 'steppedLine' => false,
                 'spanGaps' => false,
                 'showLine' => true,
-                'lineTension' => 0
+                'lineTension' => 0,
+                'datalabels' => [
+                    'display' => false // Désactiver explicitement les labels pour ce dataset
+                ]
             ];
 
             $chartConfig = [
@@ -666,6 +673,7 @@ class PageVoixSmsService
                     ],
                     'plugins' => [
                         'datalabels' => [
+                            'display' => true,
                             'anchor' => 'end',
                             'align' => 'top',
                             'color' => '#000',
@@ -681,8 +689,8 @@ class PageVoixSmsService
                                 // Pas de label pour la ligne de seuil ou les valeurs null
                                 return ""; 
                             }',
-                            'display' => 'function(context) {
-                                // Afficher les labels uniquement pour les barres et seulement si la valeur existe
+                            'filter' => 'function(context) {
+                                // Afficher les labels uniquement pour les barres (datasetIndex 0 et 1) et seulement si la valeur existe
                                 if (context.datasetIndex === 0 || context.datasetIndex === 1) {
                                     var value = context.chart.data.datasets[context.datasetIndex].data[context.dataIndex];
                                     return value !== null && value !== undefined;
