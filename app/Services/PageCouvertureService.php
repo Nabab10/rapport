@@ -100,6 +100,20 @@ class PageCouvertureService
             $section->addImage($imagePaths['niveau_champ_2g'], ['width' => 270, 'height' => 250, 'alignment' => Jc::CENTER]);
         }
 
+        // Afficher la note si elle existe
+        if (!empty($imagePaths['note_niveau_champ_2g']) && trim($imagePaths['note_niveau_champ_2g']) !== '') {
+            $section->addTextBreak(1);
+            $noteText = trim($imagePaths['note_niveau_champ_2g']);
+            // Remplacer les retours à la ligne par des sauts de ligne PHPWord
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
+        }
+
         $section->addTextBreak(2);
 
         $section->addText(
@@ -149,7 +163,7 @@ class PageCouvertureService
 
         $section->addTextBreak(1);
        
-        $chartImage2G = $this->generateBarChart($taux2G, $tauxComplementaire, '2G', 'RxLevFull', '-87 dBm');
+        $chartImage2G = $this->generateBarChart($taux2G, $tauxComplementaire, '2G', 'RxLevFull', '-87 dBm', 90);
         if ($chartImage2G && file_exists($chartImage2G)) {
             $section->addImage($chartImage2G, [
                 'width' => 300,
@@ -175,6 +189,20 @@ class PageCouvertureService
         $section->addTextBreak(1);
         if (!empty($imagePaths['niveau_champ_3g']) && file_exists($imagePaths['niveau_champ_3g'])) {
             $section->addImage($imagePaths['niveau_champ_3g'], ['width' => 270, 'height' => 250, 'alignment' => Jc::CENTER]);
+        }
+
+        // Afficher la note si elle existe
+        if (!empty($imagePaths['note_niveau_champ_3g']) && trim($imagePaths['note_niveau_champ_3g']) !== '') {
+            $section->addTextBreak(1);
+            $noteText = trim($imagePaths['note_niveau_champ_3g']);
+            // Remplacer les retours à la ligne par des sauts de ligne PHPWord
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
         }
 
         $section->addTextBreak(2);
@@ -215,7 +243,7 @@ class PageCouvertureService
 
         // Générer et insérer le graphique 3G
         $tauxComplementaire3G = 100 - $taux3G;
-        $chartImage3G = $this->generateBarChart($taux3G, $tauxComplementaire3G, '3G', 'RSCP', '-85 dBm');
+        $chartImage3G = $this->generateBarChart($taux3G, $tauxComplementaire3G, '3G', 'RSCP', '-85 dBm', 90);
         if ($chartImage3G && file_exists($chartImage3G)) {
             $section->addImage($chartImage3G, [
                 'width' => 300,
@@ -241,6 +269,20 @@ class PageCouvertureService
         $section->addTextBreak(1);
         if (!empty($imagePaths['niveau_champ_4g']) && file_exists($imagePaths['niveau_champ_4g'])) {
             $section->addImage($imagePaths['niveau_champ_4g'], ['width' => 270, 'height' => 250, 'alignment' => Jc::CENTER]);
+        }
+
+        // Afficher la note si elle existe
+        if (!empty($imagePaths['note_niveau_champ_4g']) && trim($imagePaths['note_niveau_champ_4g']) !== '') {
+            $section->addTextBreak(1);
+            $noteText = trim($imagePaths['note_niveau_champ_4g']);
+            // Remplacer les retours à la ligne par des sauts de ligne PHPWord
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
         }
 
         $section->addTextBreak(2);
@@ -282,7 +324,7 @@ class PageCouvertureService
 
         // Générer et insérer le graphique 4G
         $tauxComplementaire4G = 100 - $taux4G;
-        $chartImage4G = $this->generateBarChart($taux4G, $tauxComplementaire4G, '4G', 'RSRP', '-90 dBm');
+        $chartImage4G = $this->generateBarChart($taux4G, $tauxComplementaire4G, '4G', 'RSRP', '-90 dBm', 90);
         if ($chartImage4G && file_exists($chartImage4G)) {
             $section->addImage($chartImage4G, [
                 'width' => 300,
@@ -308,6 +350,20 @@ class PageCouvertureService
         $section->addTextBreak(1);
         if (!empty($imagePaths['niveau_champ_4g_800']) && file_exists($imagePaths['niveau_champ_4g_800'])) {
             $section->addImage($imagePaths['niveau_champ_4g_800'], ['width' => 270, 'height' => 250, 'alignment' => Jc::CENTER]);
+        }
+
+        // Afficher la note si elle existe
+        if (!empty($imagePaths['note_niveau_champ_4g_800']) && trim($imagePaths['note_niveau_champ_4g_800']) !== '') {
+            $section->addTextBreak(1);
+            $noteText = trim($imagePaths['note_niveau_champ_4g_800']);
+            // Remplacer les retours à la ligne par des sauts de ligne PHPWord
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
         }
 
         $section->addTextBreak(2);
@@ -360,38 +416,66 @@ class PageCouvertureService
     
     }
 
-    private function generateBarChart($tauxCouverture, $tauxComplementaire, $technology, $signalType, $threshold)
+    private function generateBarChart($tauxCouverture, $tauxComplementaire, $technology, $signalType, $threshold, $seuilARCEP = null)
     {
         try {
-            // Utiliser directement les valeurs en pourcentage (0-100)
+           
             $tauxCouverturePercent = round($tauxCouverture, 2);
             $tauxComplementairePercent = round($tauxComplementaire, 2);
 
-            // Créer les labels de l'axe Y avec pourcentages manuellement
+           
             $yAxisLabels = ['0%', '25%', '50%', '75%', '100%'];
+            
+            // Préparer les datasets
+            $datasets = [
+                [
+                    'label' => "Taux de couverture (%)",
+                    'type' => 'bar',
+                    'data' => [$tauxComplementairePercent, $tauxCouverturePercent],
+                    'backgroundColor' => [
+                        'rgba(255, 0, 0, 0.8)',
+                        'rgba(0, 176, 80, 0.8)'
+                    ],
+                    'borderColor' => [
+                        'rgba(255, 0, 0, 1)',
+                        'rgba(0, 176, 80, 1)'
+                    ],
+                    'borderWidth' => 2
+                ]
+            ];
+            
+         
+          
+            if ($seuilARCEP !== null) {
+                $datasets[] = [
+                    'label' => "Seuil ARCEP ({$seuilARCEP}%)",
+                    'type' => 'line',
+                    'data' => [$seuilARCEP, $seuilARCEP],
+                    'backgroundColor' => 'rgba(169, 169, 169, 0.0)',
+                    'borderColor' => 'rgba(169, 169, 169, 1)',
+                    'borderWidth' => 2,
+                    'borderDash' => [5, 5],
+                    'pointRadius' => 0,
+                    'pointHoverRadius' => 0,
+                    'pointStyle' => false,
+                    'pointBorderWidth' => 0,
+                    'pointBackgroundColor' => 'transparent',
+                    'fill' => false,
+                    'steppedLine' => false,
+                    'spanGaps' => false,
+                    'showLine' => true,
+                    'lineTension' => 0
+                ];
+            }
             
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
                     'labels' => [
-                        "(Minimum, {$threshold})\n" . $tauxComplementairePercent . "%",
-                        "]{$threshold}; Maximum]\n" . $tauxCouverturePercent . "%"
+                        "(Minimum, {$threshold})",
+                        "]{$threshold}; Maximum]"
                     ],
-                    'datasets' => [
-                        [
-                            'label' => "Taux de couverture (%)",
-                            'data' => [$tauxComplementairePercent, $tauxCouverturePercent],
-                            'backgroundColor' => [
-                                'rgba(255, 0, 0, 0.8)',
-                                'rgba(0, 176, 80, 0.8)'
-                            ],
-                            'borderColor' => [
-                                'rgba(255, 0, 0, 1)',
-                                'rgba(0, 176, 80, 1)'
-                            ],
-                            'borderWidth' => 2
-                        ]
-                    ]
+                    'datasets' => $datasets
                 ],
                 'options' => [
                     'title' => [
@@ -426,7 +510,7 @@ class PageCouvertureService
                                 'barPercentage' => 0.6,
                                 'categoryPercentage' => 0.8,
                                 'ticks' => [
-                                    'fontSize' => 11
+                                    'fontSize' => 13
                                 ]
                             ]
                         ]
@@ -440,7 +524,7 @@ class PageCouvertureService
                                 'weight' => 'bold',
                                 'size' => 14
                             ],
-                            'formatter' => 'function(value) { return value.toFixed(2) + "%"; }'
+                            'formatter' => 'function(value, context) { if (context.datasetIndex === 0) { return value.toFixed(2) + "%"; } return ""; }'
                         ]
                     ]
                 ]

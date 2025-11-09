@@ -150,8 +150,6 @@ class PageDataService
             // Définir les couleurs (uniformisées avec les autres services)
             $barColor = $isGood ? 'rgba(0, 176, 80, 0.8)' : 'rgba(255, 0, 0, 0.8)';
             $borderColor = $isGood ? 'rgba(0, 176, 80, 1)' : 'rgba(255, 0, 0, 1)';
-            $seuilBarColor = 'rgba(169, 169, 169, 0.8)';
-            $seuilBorderColor = 'rgba(105, 105, 105, 0.8)';
 
             // Préparer les libellés et unités
             $labels = [
@@ -168,61 +166,95 @@ class PageDataService
                 'debit' => 'Mbps'
             ][$metricType] ?? '';
 
-            // Préparer le titre du graphique
+            // Préparer le titre du graphique (sans le seuil dans le titre, il sera sur la ligne)
             $chartTitle = $labels;
+
+            // Préparer les datasets : une barre pour la valeur mesurée, une ligne pour le seuil (si présent)
+            $datasets = [
+                [
+                    'label' => $labels,
+                    'type' => 'bar',
+                    'data' => $seuilValue !== null
+                        ? [$numericValue, null]  // Deux points : valeur mesurée, null pour le second
+                        : [$numericValue],
+                    'backgroundColor' => $seuilValue !== null
+                        ? [$barColor, 'rgba(0, 0, 0, 0)']  // Transparent pour le second
+                        : [$barColor],
+                    'borderColor' => $seuilValue !== null
+                        ? [$borderColor, 'rgba(0, 0, 0, 0)']  // Transparent pour le second
+                        : [$borderColor],
+                    'borderWidth' => 2
+                ]
+            ];
+
+            // Ajouter la ligne de seuil ARCEP (ligne horizontale pointillée) si présent
             if ($seuilValue !== null) {
-                $chartTitle .= ' - Seuil ARCEP: ' .
-                    (in_array($metricType, ['taux_echec', 'duree_etablissement']) ? '≤ ' : '≥ ') .
-                    number_format($seuilValue, 2, '.', '') . ' ' . $unit;
+                $datasets[] = [
+                    'label' => '',  // Pas de label
+                    'type' => 'line',
+                    'data' => [$seuilValue, $seuilValue],  // Deux points pour une ligne horizontale continue
+                    'backgroundColor' => 'rgba(169, 169, 169, 0.0)',
+                    'borderColor' => 'rgba(169, 169, 169, 1)',
+                    'borderWidth' => 2,
+                    'borderDash' => [5, 5],
+                    'pointRadius' => 0,
+                    'pointHoverRadius' => 0,
+                    'pointStyle' => false,
+                    'pointBorderWidth' => 0,
+                    'pointBackgroundColor' => 'transparent',
+                    'fill' => false,
+                    'steppedLine' => false,
+                    'spanGaps' => false,
+                    'showLine' => true,
+                    'lineTension' => 0
+                ];
             }
 
-            // Préparer les labels avec conformité (comme dans les autres services)
-            $conformiteTexte = $isGood ? 'Conforme' : 'Non conforme';
+            // Préparer les labels de l'axe X
             $labelsData = $seuilValue !== null
-                ? [
-                    'Seuil ARCEP',
-                    'Valeur mesurée\n(' . $conformiteTexte . ')'
-                ]
+                ? ['Valeur mesurée', '']  // Deux labels : un pour la barre, un vide pour la ligne
                 : ['Valeur mesurée'];
+
+            // Préparer le suffixe d'unité pour les labels (échappé pour JavaScript)
+            $unitSuffix = '';
+            if ($unit === '%') {
+                $unitSuffix = '%';
+            } elseif ($unit === 's') {
+                $unitSuffix = 's';
+            } elseif ($unit === 'Mbps') {
+                $unitSuffix = ' Mbps';
+            }
+            
+            // Échapper le suffixe pour l'insérer dans la chaîne JavaScript
+            $unitSuffixJs = json_encode($unitSuffix);
 
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
                     'labels' => $labelsData,
-                    'datasets' => [
-                        [
-                            'label' => $labels,
-                            'data' => $seuilValue !== null
-                                ? [$seuilValue, $numericValue]
-                                : [$numericValue],
-                            'backgroundColor' => $seuilValue !== null
-                                ? [$seuilBarColor, $barColor]
-                                : [$barColor],
-                            'borderColor' => $seuilValue !== null
-                                ? [$seuilBorderColor, $borderColor]
-                                : [$borderColor],
-                            'borderWidth' => 2
-                        ]
-                    ]
+                    'datasets' => $datasets
                 ],
                 'options' => [
                     'title' => [
                         'display' => true,
                         'text' => $chartTitle,
-                        'fontSize' => 16
+                        'fontSize' => 16,
+                        'fontStyle' => 'bold'
                     ],
-                    'legend' => ['display' => false],
+                    'legend' => [
+                        'display' => false
+                    ],
                     'scales' => [
                         'yAxes' => [
                             [
                                 'ticks' => [
                                     'beginAtZero' => true,
-                                    'fontSize' => 11
+                                    'fontSize' => 12
                                 ],
                                 'scaleLabel' => [
                                     'display' => true,
                                     'labelString' => $unit,
-                                    'fontSize' => 11,
+                                    'fontSize' => 12,
                                     'fontStyle' => 'bold'
                                 ]
                             ]
@@ -232,9 +264,36 @@ class PageDataService
                                 'barPercentage' => 0.6,
                                 'categoryPercentage' => 0.8,
                                 'ticks' => [
-                                    'fontSize' => 10
+                                    'fontSize' => 13
                                 ]
                             ]
+                        ]
+                    ],
+                    'plugins' => [
+                        'datalabels' => [
+                            'anchor' => 'end',
+                            'align' => 'top',
+                            'color' => '#000',
+                            'font' => [
+                                'weight' => 'bold',
+                                'size' => 14
+                            ],
+                            'formatter' => 'function(value, context) { 
+                                // Afficher les labels uniquement pour les barres (datasetIndex === 0) et seulement si la valeur existe
+                                if (context.datasetIndex === 0 && value !== null && value !== undefined) { 
+                                    return value.toFixed(2) + ' . $unitSuffixJs . '; 
+                                } 
+                                // Pas de label pour la ligne de seuil ou les valeurs null
+                                return ""; 
+                            }',
+                            'display' => 'function(context) {
+                                // Afficher les labels uniquement pour les barres et seulement si la valeur existe
+                                if (context.datasetIndex === 0) {
+                                    var value = context.chart.data.datasets[context.datasetIndex].data[context.dataIndex];
+                                    return value !== null && value !== undefined;
+                                }
+                                return false;
+                            }'
                         ]
                     ]
                 ]
@@ -290,6 +349,208 @@ class PageDataService
             return null;
         }
     }
+
+    /**
+     * Ajoute un graphique en camembert pour les taux FTP (échec et réussite)
+     */
+    private function addFtpPieChart($section, $tauxEchec, $title, $chartTitle)
+    {
+        $section->addTextBreak(1);
+        $section->addText(
+            $title,
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::LEFT, 'spaceAfter' => 200]
+        );
+
+        // Nettoyer et convertir la valeur
+        $numericValue = is_numeric($tauxEchec)
+            ? floatval($tauxEchec)
+            : floatval(str_replace([' ', ',', '%'], ['', '.', ''], $tauxEchec));
+
+        // Vérifier que la valeur est valide
+        if (!is_numeric($numericValue) || $numericValue < 0 || $numericValue > 100) {
+            Log::error("Valeur invalide pour le graphique FTP: " . print_r($tauxEchec, true));
+            $section->addText(
+                '(Erreur: valeur invalide pour le graphique)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
+                ['alignment' => Jc::CENTER]
+            );
+            return;
+        }
+
+        // Générer le graphique en camembert
+        $chartFile = $this->generateFtpPieChart($numericValue, $chartTitle);
+
+        if ($chartFile && file_exists($chartFile)) {
+            try {
+                usleep(500000); // Attendre 0.5 seconde pour éviter les problèmes de timing
+
+                $section->addImage($chartFile, [
+                    'width' => 280,
+                    'height' => 200,
+                    'wrappingStyle' => 'inline',
+                    'alignment' => Jc::CENTER,
+                ]);
+            } catch (Exception $e) {
+                Log::error("Erreur lors de l'ajout du graphique FTP: " . $e->getMessage());
+                $section->addText(
+                    '(Erreur de génération du graphique: ' . $e->getMessage() . ')',
+                    ['name' => 'Arial', 'color' => 'FF0000'],
+                    ['alignment' => Jc::CENTER]
+                );
+            }
+        } else {
+            Log::error("Le fichier du graphique FTP n'a pas pu être généré: " . ($chartFile ?? 'null'));
+            $section->addText(
+                '(Erreur: impossible de générer le graphique)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
+                ['alignment' => Jc::CENTER]
+            );
+        }
+    }
+
+    /**
+     * Génère un graphique en camembert pour les taux FTP (échec en rouge, réussite en vert)
+     */
+    private function generateFtpPieChart($tauxEchec, $chartTitle)
+    {
+        try {
+            Log::info("Génération du graphique en camembert FTP avec taux d'échec: {$tauxEchec}%");
+
+            // Vérifier que la valeur est valide
+            if (!is_numeric($tauxEchec) || $tauxEchec < 0 || $tauxEchec > 100) {
+                Log::error("Taux d'échec invalide pour FTP: " . print_r($tauxEchec, true));
+                return null;
+            }
+
+            // Calculer le taux de réussite (100 - taux d'échec)
+            $tauxReussite = 100 - $tauxEchec;
+
+            // Formater les valeurs avec 2 décimales et virgule comme séparateur
+            $tauxEchecFormatted = number_format($tauxEchec, 2, ',', '');
+            $tauxReussiteFormatted = number_format($tauxReussite, 2, ',', '');
+
+            // Configuration du graphique en camembert
+            $chartConfig = [
+                'type' => 'pie',
+                'data' => [
+                    'labels' => [
+                        'Taux d\'échec de connexion',
+                        'Taux de connexion réussie'
+                    ],
+                    'datasets' => [
+                        [
+                            'data' => [$tauxEchec, $tauxReussite],
+                            'backgroundColor' => [
+                                'rgba(255, 0, 0, 0.8)',  // Rouge pour échec
+                                'rgba(0, 176, 80, 0.8)'  // Vert pour réussite
+                            ],
+                            'borderColor' => [
+                                'rgba(255, 0, 0, 1)',    // Bordure rouge
+                                'rgba(0, 176, 80, 1)'    // Bordure verte
+                            ],
+                            'borderWidth' => 2
+                        ]
+                    ]
+                ],
+                'options' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => $chartTitle,
+                        'fontSize' => 16,
+                        'fontStyle' => 'bold'
+                    ],
+                    'legend' => [
+                        'display' => true,
+                        'position' => 'bottom',
+                        'labels' => [
+                            'fontSize' => 12,
+                            'padding' => 15,
+                            'usePointStyle' => true
+                        ]
+                    ],
+                    'plugins' => [
+                        'datalabels' => [
+                            'color' => '#FFFFFF',
+                            'font' => [
+                                'weight' => 'bold',
+                                'size' => 14
+                            ],
+                            'formatter' => 'function(value, context) { 
+                                // Formater avec 2 décimales et ajouter le signe %
+                                return value.toFixed(2) + "%"; 
+                            }',
+                            'display' => true
+                        ]
+                    ]
+                ]
+            ];
+
+            // Générer l'URL du graphique
+            $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=500&height=350&backgroundColor=white&f=png';
+
+            Log::info("URL QuickChart FTP Pie: " . $quickChartUrl);
+
+            // Créer le répertoire de stockage si nécessaire
+            $tempDir = storage_path('app/temp_charts');
+            if (!file_exists($tempDir)) {
+                if (!mkdir($tempDir, 0755, true)) {
+                    Log::error("Impossible de créer le répertoire: " . $tempDir);
+                    return null;
+                }
+            }
+
+            // Générer un nom de fichier unique
+            $tempFile = $tempDir . '/ftp_pie_chart_' . time() . '_' . rand(1000, 9999) . '.png';
+
+            // Télécharger l'image
+            $context = stream_context_create([
+                'http' => ['timeout' => 30],
+                'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+            ]);
+
+            $imageData = @file_get_contents($quickChartUrl, false, $context);
+            if ($imageData === false) {
+                $error = error_get_last();
+                Log::error("Erreur HTTP QuickChart pour FTP Pie: " . print_r($error, true));
+                return null;
+            }
+
+            // Vérifier que c'est bien une image
+            if (strpos($imageData, '{') === 0 || strpos($imageData, '<!DOCTYPE html>') === 0) {
+                Log::error("Réponse non-image reçue de QuickChart pour FTP Pie: " . substr($imageData, 0, 500));
+                return null;
+            }
+
+            // Vérifier la taille de l'image
+            if (strlen($imageData) < 100) {
+                Log::error("L'image générée est trop petite (seulement " . strlen($imageData) . " octets)");
+                return null;
+            }
+
+            // Sauvegarder le fichier
+            if (file_put_contents($tempFile, $imageData) === false) {
+                Log::error("Impossible d'écrire dans le fichier: " . $tempFile);
+                return null;
+            }
+
+            // Vérifier que le fichier a bien été créé
+            if (!file_exists($tempFile) || filesize($tempFile) === 0) {
+                Log::error("Le fichier du graphique FTP n'a pas été créé ou est vide: " . $tempFile);
+                return null;
+            }
+
+            Log::info("Graphique en camembert FTP généré avec succès : {$tempFile} (" . filesize($tempFile) . " octets)");
+            return $tempFile;
+
+        } catch (Exception $e) {
+            Log::error("Erreur dans generateFtpPieChart: " . $e->getMessage());
+            Log::error("StackTrace: " . $e->getTraceAsString());
+            return null;
+        }
+    }
+
     protected $wordHelper;
 
     public function __construct(WordHelperService $wordHelper)
@@ -740,31 +1001,29 @@ class PageDataService
         $section->addTextBreak(2);
 
 
-        // Graphique pour le taux d'échec DL-3G
-        $titreDl = "- Histogramme du taux d'échec de connexion FTP DL-3G";
-        $this->addDataChart(
-            $section,
-            str_replace(['%', ' '], '', $tauxFtpDl3gEchu),
-            'taux_echec',
-            $titreDl,
-            [
-                'Taux d\'échec de connexion FTP DL ' => $seuils3gftp['Taux d\'échec de connexion FTP DL '] ?? '< 3%'
-            ]
-        );
-        $section->addTextBreak(2);
+        // Graphique en camembert pour le taux d'échec DL-3G
+        if (!empty($tauxFtpDl3gEchu) && $tauxFtpDl3gEchu !== '-') {
+            $titreDl = "- Histogramme du taux d'échec de connexion FTP DL-3G";
+            $this->addFtpPieChart(
+                $section,
+                str_replace(['%', ' '], '', $tauxFtpDl3gEchu),
+                $titreDl,
+                'FTP DL 3G'
+            );
+            $section->addTextBreak(2);
+        }
 
-        // Graphique pour le taux d'échec UL-3G
-        $titreUl = "- Histogramme du taux d'échec de connexion FTP UL-3G";
-        $this->addDataChart(
-            $section,
-            str_replace(['%', ' '], '', $tauxFtpUl3gEchu),
-            'taux_echec',
-            $titreUl,
-            [
-                'Taux d\'échec de connexion FTP UL ' => $seuils3gftp['Taux d\'échec de connexion FTP UL '] ?? '< 3%'
-            ]
-        );
-        $section->addTextBreak(2);
+        // Graphique en camembert pour le taux d'échec UL-3G
+        if (!empty($tauxFtpUl3gEchu) && $tauxFtpUl3gEchu !== '-') {
+            $titreUl = "- Histogramme du taux d'échec de connexion FTP UL-3G";
+            $this->addFtpPieChart(
+                $section,
+                str_replace(['%', ' '], '', $tauxFtpUl3gEchu),
+                $titreUl,
+                'FTP UL 3G'
+            );
+            $section->addTextBreak(2);
+        }
 
         // Sous-titre (Niveau 3) - Indentation 720 twips
         $section->addText(
@@ -1084,30 +1343,30 @@ class PageDataService
 
         $section->addTextBreak(2);
 
-        // Graphique pour le débit de téléchargement DL-4G
-        $this->addDataChart(
-            $section,
-            str_replace(['Mbps', 'kbps', ' ', '>'], '', $tauxDebitTelDl4g),
-            'debit',
-            "- Histogramme du débit de téléchargement FTP DL-4G ",
-            [
-                "Débit de téléchargement de données DL-4G" => $seuilsftp4g["Débit de téléchargement de données DL-4G"] ?? "> 5 Mbps"
-            ]
-        );
-        $section->addTextBreak(2);
+        // Graphique en camembert pour le taux d'échec DL-4G
+        if (!empty($tauxFtpDl4gEchu) && $tauxFtpDl4gEchu !== '-') {
+            $titreDl4g = "- Histogramme du taux d'échec de connexion FTP DL-4G";
+            $this->addFtpPieChart(
+                $section,
+                str_replace(['%', ' '], '', $tauxFtpDl4gEchu),
+                $titreDl4g,
+                'FTP DL 4G'
+            );
+            $section->addTextBreak(2);
+        }
 
-        // Graphique pour le débit de chargement UL-4G
-        $this->addDataChart(
-            $section,
-            str_replace(['Mbps', 'kbps', ' ', '>'], '', $tauxDebitCharUl4g),
-            'debit',
-            "- Histogramme du débit de chargement FTP UL-4G ",
-            [
-                "Débit de chargement de données UL-4G" => $seuilsftp4g["Débit de chargement de données UL-4G"] ?? "> 1 Mbps"
-            ]
-        );
-        $section->addTextBreak(2);
-
+        // Graphique en camembert pour le taux d'échec UL-4G
+        if (!empty($tauxFtpUl4gEchu) && $tauxFtpUl4gEchu !== '-') {
+            $titreUl4g = "- Histogramme du taux d'échec de connexion FTP UL-4G";
+            $this->addFtpPieChart(
+                $section,
+                str_replace(['%', ' '], '', $tauxFtpUl4gEchu),
+                $titreUl4g,
+                'FTP UL 4G'
+            );
+            $section->addTextBreak(2);
+        }
         $this->wordHelper->addFooter($section);
+        $section->addPageBreak();
     }
 }

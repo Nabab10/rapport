@@ -180,7 +180,7 @@ class PageVoixSmsService
                 // Utiliser le mapping standard pour les autres types
                 $seuilLabel = $metricToSeuilMap[$metricType] ?? null;
                 if ($seuilLabel && isset($seuilsArcep[$seuilLabel])) {
-                    $seuilValue = $seuilsArcep[$seuilLabel];
+            $seuilValue = $seuilsArcep[$seuilLabel];
                 } elseif ($seuilsArcep && is_array($seuilsArcep) && !empty($seuilsArcep)) {
                     // Si la clé n'existe pas, prendre la première valeur disponible
                     $seuilValue = reset($seuilsArcep);
@@ -218,98 +218,88 @@ class PageVoixSmsService
                 $isGood = $numericValue >= $seuilValue;
             }
 
-            // Définir les couleurs en fonction de la conformité
-            $barColor = $isGood ? 'rgba(0, 200, 0, 0.8)' : 'rgba(255, 0, 0, 0.8)';
-            $borderColor = $isGood ? 'rgba(0, 150, 0, 0.8)' : 'rgba(200, 0, 0, 0.8)';
-            $seuilBarColor = 'rgba(169, 169, 169, 0.8)';
-            $seuilBorderColor = 'rgba(105, 105, 105, 0.8)';
+            // Définir les couleurs uniformisées avec les graphiques de couverture
+            $barColor = $isGood ? 'rgba(0, 176, 80, 0.8)' : 'rgba(255, 0, 0, 0.8)';
+            $borderColor = $isGood ? 'rgba(0, 176, 80, 1)' : 'rgba(255, 0, 0, 1)';
 
-            // Préparer le texte de conformité
-            $conformiteTexte = $isGood ? 'Conforme' : 'Non conforme';
-            $conformiteCouleur = $isGood ? '#00C800' : '#FF0000';
-
-            // Préparer les libellés
+            // Préparer les libellés pour le titre
             $labels = [
-                'taux_reussite' => 'Taux de réussite (%)',
-                'taux_blocage' => 'Taux de blocage (%)',
-                'taux_coupure' => 'Taux de coupure (%)',
-                'mos' => 'Score MOS'
-            ][$metricType];
+                'taux_reussite' => 'Taux de communications réussies',
+                'taux_blocage' => 'Taux de blocage des appels',
+                'taux_coupure' => 'Taux de coupure des appels',
+                'mos' => 'MOS : Note requise',
+                'sms_reussite' => 'Taux de succès d\'envoi et de réception des SMS'
+            ][$metricType] ?? 'Valeur mesurée';
 
-            // Formater le seuil pour l'affichage
-            $seuilAffichage = '';
-            if (in_array($metricType, ['taux_blocage', 'taux_coupure'])) {
-                $seuilAffichage = "< " . number_format($seuilValue, 1) . "%";
-            } elseif ($metricType === 'taux_reussite') {
-                $seuilAffichage = "≥ " . number_format($seuilValue, 1) . "%";
-            } else { // MOS
-                $seuilAffichage = "≥ " . number_format($seuilValue, 1);
-            }
+            // Préparer les datasets : une barre pour la valeur mesurée, une ligne pour le seuil
+            // La barre a besoin d'un seul point, la ligne a besoin de deux points pour être horizontale
+            $datasets = [
+                [
+                    'label' => $labels,
+                    'type' => 'bar',
+                    'data' => [$numericValue, null],  // Deux points : valeur mesurée, null pour le second
+                    'backgroundColor' => [$barColor, 'rgba(0, 0, 0, 0)'],  // Transparent pour le second
+                    'borderColor' => [$borderColor, 'rgba(0, 0, 0, 0)'],  // Transparent pour le second
+                    'borderWidth' => 2
+                ]
+            ];
+
+            // Ajouter la ligne de seuil ARCEP (ligne horizontale pointillée)
+            $datasets[] = [
+                'label' => '',  // Pas de label
+                'type' => 'line',
+                'data' => [$seuilValue, $seuilValue],  // Deux points pour une ligne horizontale continue
+                'backgroundColor' => 'rgba(169, 169, 169, 0.0)',
+                'borderColor' => 'rgba(169, 169, 169, 1)',
+                'borderWidth' => 2,
+                'borderDash' => [5, 5],
+                'pointRadius' => 0,
+                'pointHoverRadius' => 0,
+                'pointStyle' => false,
+                'pointBorderWidth' => 0,
+                'pointBackgroundColor' => 'transparent',
+                'fill' => false,
+                'steppedLine' => false,
+                'spanGaps' => false,
+                'showLine' => true,
+                'lineTension' => 0
+            ];
+
+            // Déterminer les limites de l'axe Y
+            $yAxisMax = $metricType === 'mos' ? 5 : 100;
+            $yAxisStepSize = $metricType === 'mos' ? 0.5 : 25;
+            $yAxisLabel = $metricType === 'mos' ? 'Score' : 'Pourcentage (%)';
 
             $chartConfig = [
                 'type' => 'bar',
                 'data' => [
-                    'labels' => [
-                        $seuilAffichage,
-                        'Valeur mesurée\n(' . $conformiteTexte . ')'
-                    ],
-                    'datasets' => [
-                        [
-                            'label' => $conformiteTexte,
-                            'data' => [$seuilValue, $numericValue],
-                            'backgroundColor' => [$seuilBarColor, $barColor],
-                            'borderColor' => [$seuilBorderColor, $borderColor],
-                            'borderWidth' => 1
-                        ]
-                    ]
+                    'labels' => ['Valeur mesurée', ''],  // Deux labels : un pour la barre, un vide pour la ligne
+                    'datasets' => $datasets
                 ],
                 'options' => [
                     'title' => [
                         'display' => true,
-                        'text' => $labels . ' - Comparaison avec le seuil ARCEP',
-                        'fontSize' => 16
+                        'text' => $labels,
+                        'fontSize' => 16,
+                        'fontStyle' => 'bold'
                     ],
                     'legend' => [
-                        'display' => true,
-                        'labels' => [
-                            'fontColor' => $conformiteCouleur,
-                            'fontSize' => 12,
-                            'usePointStyle' => true,
-                            'generateLabels' => 'function(chart) {
-                                return [{
-                                    text: "' . $conformiteTexte . '",
-                                    fillStyle: "' . $barColor . '",
-                                    strokeStyle: "' . $borderColor . '",
-                                    lineWidth: 1,
-                                    hidden: false,
-                                    lineCap: "butt"
-                                }];
-                            }'
-                        ]
-                    ],
-                    'tooltips' => [
-                        'callbacks' => [
-                            'label' => 'function(tooltipItem, data) {
-                                return data.datasets[tooltipItem.datasetIndex].label + ": " + tooltipItem.yLabel + 
-                                       (data.labels[tooltipItem.index] === "Seuil ARCEP" ? " (Seuil)" : 
-                                       (data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index] >= ' . $seuilValue . ' ? 
-                                       " (Conforme)" : " (Non conforme)"));
-                            }'
-                        ]
+                        'display' => false
                     ],
                     'scales' => [
                         'yAxes' => [
                             [
                                 'ticks' => [
                                     'beginAtZero' => true,
-                                    'max' => $metricType === 'mos' ? 5 : 100,
-                                    'stepSize' => $metricType === 'mos' ? 0.5 : 25,
-                                    'fontSize' => 11
+                                    'max' => $yAxisMax,
+                                    'min' => 0,
+                                    'stepSize' => $yAxisStepSize,
+                                    'fontSize' => 12
                                 ],
                                 'scaleLabel' => [
                                     'display' => true,
-                                    'labelString' => $metricType === 'mos' ? 'Score' : 'Pourcentage (%)',
-                                    'fontSize' => 11,
+                                    'labelString' => $yAxisLabel,
+                                    'fontSize' => 12,
                                     'fontStyle' => 'bold'
                                 ]
                             ]
@@ -319,9 +309,36 @@ class PageVoixSmsService
                                 'barPercentage' => 0.6,
                                 'categoryPercentage' => 0.8,
                                 'ticks' => [
-                                    'fontSize' => 10
+                                    'fontSize' => 13
                                 ]
                             ]
+                        ]
+                    ],
+                    'plugins' => [
+                        'datalabels' => [
+                            'anchor' => 'end',
+                            'align' => 'top',
+                            'color' => '#000',
+                            'font' => [
+                                'weight' => 'bold',
+                                'size' => 14
+                            ],
+                            'formatter' => 'function(value, context) { 
+                                // Afficher les labels uniquement pour les barres (datasetIndex === 0) et seulement si la valeur existe
+                                if (context.datasetIndex === 0 && value !== null && value !== undefined) { 
+                                    return value.toFixed(2) + "' . ($metricType === 'mos' ? '' : '%') . '"; 
+                                } 
+                                // Pas de label pour la ligne de seuil ou les valeurs null
+                                return ""; 
+                            }',
+                            'display' => 'function(context) {
+                                // Afficher les labels uniquement pour les barres et seulement si la valeur existe
+                                if (context.datasetIndex === 0) {
+                                    var value = context.chart.data.datasets[context.datasetIndex].data[context.dataIndex];
+                                    return value !== null && value !== undefined;
+                                }
+                                return false;
+                            }'
                         ]
                     ]
                 ]
@@ -428,8 +445,8 @@ class PageVoixSmsService
 
         if ($chartFile && file_exists($chartFile)) {
             try {
-
-                usleep(500000);
+                
+                usleep(500000); 
 
                 $section->addImage($chartFile, [
                     'width' => 280,
@@ -453,6 +470,294 @@ class PageVoixSmsService
                 ['name' => 'Arial', 'color' => 'FF0000'],
                 ['alignment' => Jc::CENTER]
             );
+        }
+    }
+
+    /**
+     * Ajoute un graphique SMS avec deux barres (réussite et échec) et une ligne de seuil ARCEP
+     */
+    private function addSmsChart($section, $tauxReussite, $tauxEchec, $title, $seuilsArcep = null)
+    {
+        $section->addTextBreak(2);
+        $section->addText(
+            $title,
+            ['bold' => true, 'size' => 12],
+            ['alignment' => Jc::LEFT, 'spaceAfter' => 200]
+        );
+
+        // Vérifier que les valeurs sont valides
+        if (!is_numeric($tauxReussite) || !is_numeric($tauxEchec)) {
+            Log::error("Valeurs SMS invalides: réussite=" . print_r($tauxReussite, true) . ", échec=" . print_r($tauxEchec, true));
+            $section->addText(
+                '(Erreur: valeurs invalides pour le graphique SMS)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
+                ['alignment' => Jc::CENTER]
+            );
+            return;
+        }
+
+        // Générer le graphique SMS
+        $chartFile = $this->generateSmsChart($tauxReussite, $tauxEchec, $seuilsArcep);
+
+        if ($chartFile && file_exists($chartFile)) {
+            try {
+                usleep(500000); // Attendre 0.5 seconde pour éviter les problèmes de timing
+
+                $section->addImage($chartFile, [
+                    'width' => 280,
+                    'height' => 200,
+                    'wrappingStyle' => 'inline',
+                    'alignment' => Jc::CENTER,
+                ]);
+            } catch (Exception $e) {
+                Log::error("Erreur lors de l'ajout du graphique SMS: " . $e->getMessage());
+                Log::error("StackTrace: " . $e->getTraceAsString());
+                $section->addText(
+                    '(Erreur de génération du graphique SMS: ' . $e->getMessage() . ')',
+                    ['name' => 'Arial', 'color' => 'FF0000'],
+                    ['alignment' => Jc::CENTER]
+                );
+            }
+        } else {
+            Log::error("Le fichier du graphique SMS n'a pas pu être généré ou n'existe pas: " . ($chartFile ?? 'null'));
+            $section->addText(
+                '(Erreur: impossible de générer le graphique SMS)',
+                ['name' => 'Arial', 'color' => 'FF0000'],
+                ['alignment' => Jc::CENTER]
+            );
+        }
+    }
+
+    /**
+     * Génère un graphique SMS avec deux barres (réussite et échec) et une ligne de seuil ARCEP
+     */
+    private function generateSmsChart($tauxReussite, $tauxEchec, $seuilsArcep = null)
+    {
+        try {
+            Log::info("Génération du graphique SMS avec réussite: {$tauxReussite}%, échec: {$tauxEchec}%");
+
+            // Vérifier que les valeurs sont valides
+            if (!is_numeric($tauxReussite) || !is_numeric($tauxEchec)) {
+                Log::error("Valeurs non numériques pour SMS: réussite=" . print_r($tauxReussite, true) . ", échec=" . print_r($tauxEchec, true));
+                return null;
+            }
+
+            // Récupérer le seuil ARCEP pour SMS
+            $seuilLabel = null;
+            $seuilValue = null;
+            
+            if ($seuilsArcep && is_array($seuilsArcep) && isset($seuilsArcep['Taux de SMS réussis < 6s'])) {
+                $seuilLabel = 'Taux de SMS réussis < 6s';
+                $seuilValue = $seuilsArcep[$seuilLabel];
+                Log::info("Seuil SMS trouvé: {$seuilLabel} = " . print_r($seuilValue, true));
+            } else {
+                Log::error("Seuil SMS non trouvé dans les seuils fournis");
+                return null;
+            }
+            
+            // Convertir le seuil en valeur numérique
+            if (is_string($seuilValue)) {
+                // Nettoyer la valeur du seuil (supprimer les caractères non numériques sauf les opérateurs)
+                $seuilClean = preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuilValue));
+                $seuilValue = (float) $seuilClean;
+            } elseif (is_numeric($seuilValue)) {
+                $seuilValue = (float) $seuilValue;
+            } else {
+                Log::error("Format de seuil invalide pour SMS: " . print_r($seuilValue, true));
+                return null;
+            }
+            
+            Log::info("Seuil final pour SMS: {$seuilValue} (depuis {$seuilLabel})");
+
+            // Couleurs pour les barres
+            // Barre de réussite : toujours verte (peu importe la conformité)
+            $barReussiteColor = 'rgba(0, 176, 80, 0.8)';
+            $barReussiteBorder = 'rgba(0, 176, 80, 1)';
+            
+            // Barre d'échec : toujours rouge
+            $barEchecColor = 'rgba(255, 0, 0, 0.8)';
+            $barEchecBorder = 'rgba(255, 0, 0, 1)';
+
+            // Préparer les datasets : deux barres (échec en premier, puis réussite) et une ligne pour le seuil
+            // Ordre : Échec d'abord, puis Réussite
+            $datasets = [
+                [
+                    'label' => 'Taux d\'échec',
+                    'type' => 'bar',
+                    'data' => [$tauxEchec, null],  // Échec pour le premier label, null pour le second
+                    'backgroundColor' => [$barEchecColor, 'rgba(0, 0, 0, 0)'],  // Transparent pour le second
+                    'borderColor' => [$barEchecBorder, 'rgba(0, 0, 0, 0)'],  // Transparent pour le second
+                    'borderWidth' => 2
+                ],
+                [
+                    'label' => 'Taux de réussite',
+                    'type' => 'bar',
+                    'data' => [null, $tauxReussite],  // null pour le premier, réussite pour le second
+                    'backgroundColor' => ['rgba(0, 0, 0, 0)', $barReussiteColor],  // Transparent pour le premier
+                    'borderColor' => ['rgba(0, 0, 0, 0)', $barReussiteBorder],  // Transparent pour le premier
+                    'borderWidth' => 2
+                ]
+            ];
+
+            // Ajouter la ligne de seuil ARCEP (ligne horizontale pointillée)
+            $datasets[] = [
+                'label' => '',  // Pas de label
+                'type' => 'line',
+                'data' => [$seuilValue, $seuilValue],  // Deux points pour une ligne horizontale continue
+                'backgroundColor' => 'rgba(169, 169, 169, 0.0)',
+                'borderColor' => 'rgba(169, 169, 169, 1)',
+                'borderWidth' => 2,
+                'borderDash' => [5, 5],
+                'pointRadius' => 0,
+                'pointHoverRadius' => 0,
+                'pointStyle' => false,
+                'pointBorderWidth' => 0,
+                'pointBackgroundColor' => 'transparent',
+                'fill' => false,
+                'steppedLine' => false,
+                'spanGaps' => false,
+                'showLine' => true,
+                'lineTension' => 0
+            ];
+
+            $chartConfig = [
+                'type' => 'bar',
+                'data' => [
+                    'labels' => ['Taux d\'échec', 'Taux de réussite'],  // Échec en premier, puis réussite
+                    'datasets' => $datasets
+                ],
+                'options' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Taux de succès d\'envoi et de réception des SMS',
+                        'fontSize' => 16,
+                        'fontStyle' => 'bold'
+                    ],
+                    'legend' => [
+                        'display' => false
+                    ],
+                    'scales' => [
+                        'yAxes' => [
+                            [
+                                'ticks' => [
+                                    'beginAtZero' => true,
+                                    'max' => 100,
+                                    'min' => 0,
+                                    'stepSize' => 25,
+                                    'fontSize' => 12
+                                ],
+                                'scaleLabel' => [
+                                    'display' => true,
+                                    'labelString' => 'Pourcentage (%)',
+                                    'fontSize' => 12,
+                                    'fontStyle' => 'bold'
+                                ]
+                            ]
+                        ],
+                        'xAxes' => [
+                            [
+                                'barPercentage' => 0.6,
+                                'categoryPercentage' => 0.8,
+                                'ticks' => [
+                                    'fontSize' => 13
+                                ]
+                            ]
+                        ]
+                    ],
+                    'plugins' => [
+                        'datalabels' => [
+                            'anchor' => 'end',
+                            'align' => 'top',
+                            'color' => '#000',
+                            'font' => [
+                                'weight' => 'bold',
+                                'size' => 14
+                            ],
+                            'formatter' => 'function(value, context) { 
+                                // Afficher les labels uniquement pour les barres (datasetIndex 0 et 1) et seulement si la valeur existe
+                                if ((context.datasetIndex === 0 || context.datasetIndex === 1) && value !== null && value !== undefined) { 
+                                    return value.toFixed(2) + "%"; 
+                                } 
+                                // Pas de label pour la ligne de seuil ou les valeurs null
+                                return ""; 
+                            }',
+                            'display' => 'function(context) {
+                                // Afficher les labels uniquement pour les barres et seulement si la valeur existe
+                                if (context.datasetIndex === 0 || context.datasetIndex === 1) {
+                                    var value = context.chart.data.datasets[context.datasetIndex].data[context.dataIndex];
+                                    return value !== null && value !== undefined;
+                                }
+                                return false;
+                            }'
+                        ]
+                    ]
+                ]
+            ];
+
+            $chartConfigJson = json_encode($chartConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            // Dimensions réduites pour uniformiser avec les autres graphiques
+            $quickChartUrl = 'https://quickchart.io/chart?c=' . urlencode($chartConfigJson) . '&width=500&height=350&backgroundColor=white&f=png';
+
+            Log::info("URL QuickChart SMS: " . $quickChartUrl);
+
+            // Création du répertoire s'il n'existe pas
+            $tempDir = storage_path('app/temp_charts');
+            if (!file_exists($tempDir)) {
+                if (!mkdir($tempDir, 0755, true)) {
+                    Log::error("Impossible de créer le répertoire: " . $tempDir);
+                    return null;
+                }
+            }
+
+            // Génération d'un nom de fichier unique
+            $tempFile = $tempDir . '/sms_chart_' . time() . '_' . rand(1000, 9999) . '.png';
+
+            // Téléchargement de l'image avec un timeout plus long
+            $context = stream_context_create([
+                'http' => ['timeout' => 30], // 30 secondes de timeout
+                'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+            ]);
+
+            Log::info("Téléchargement du graphique SMS depuis: " . $quickChartUrl);
+            $imageData = @file_get_contents($quickChartUrl, false, $context);
+
+            if ($imageData === false) {
+                $error = error_get_last();
+                Log::error("Erreur HTTP QuickChart pour SMS: " . print_r($error, true));
+                return null;
+            }
+
+            // Vérifier que c'est bien une image
+            if (strpos($imageData, '{') === 0 || strpos($imageData, '<!DOCTYPE html>') === 0) {
+                Log::error("Réponse non-image reçue de QuickChart pour SMS: " . substr($imageData, 0, 500));
+                return null;
+            }
+
+            // Vérifier la taille de l'image
+            if (strlen($imageData) < 100) { // Une image valide devrait faire plus de 100 octets
+                Log::error("L'image générée est trop petite (seulement " . strlen($imageData) . " octets)");
+                return null;
+            }
+
+            // Sauvegarder le fichier
+            $bytesWritten = file_put_contents($tempFile, $imageData);
+            if ($bytesWritten === false) {
+                Log::error("Impossible d'écrire dans le fichier: " . $tempFile);
+                return null;
+            }
+
+            // Vérifier que le fichier a bien été créé
+            if (!file_exists($tempFile) || filesize($tempFile) === 0) {
+                Log::error("Le fichier du graphique SMS n'a pas été créé ou est vide: " . $tempFile);
+                return null;
+            }
+
+            Log::info("Graphique SMS généré avec succès : {$tempFile} (" . filesize($tempFile) . " octets)");
+            return $tempFile;
+        } catch (Exception $e) {
+            Log::error("Erreur dans generateSmsChart: " . $e->getMessage());
+            Log::error("StackTrace: " . $e->getTraceAsString());
+            return null;
         }
     }
 
@@ -791,36 +1096,45 @@ class PageVoixSmsService
 
         $section->addTextBreak(2);
 
-        // Préparer la valeur numérique pour le graphique SMS
+        // Préparer les valeurs numériques pour le graphique SMS (réussite et échec)
         $tauxReussiteNumeric = null;
+        $tauxEchecNumeric = null;
+        
         if ($tauxReussite !== '-' && $tauxReussite !== '' && $tauxReussite !== null) {
             // Nettoyer la valeur : enlever les espaces, virgules, % et convertir
             $cleanedValue = str_replace([' ', ',', '%'], ['', '.', ''], trim($tauxReussite));
             if ($cleanedValue !== '' && is_numeric($cleanedValue)) {
                 $tauxReussiteNumeric = floatval($cleanedValue);
-                Log::info("Valeur SMS nettoyée: {$tauxReussite} -> {$tauxReussiteNumeric}");
+                Log::info("Valeur SMS réussite nettoyée: {$tauxReussite} -> {$tauxReussiteNumeric}");
+            }
+        }
+        
+        if ($tauxEchec !== '-' && $tauxEchec !== '' && $tauxEchec !== null) {
+            // Nettoyer la valeur : enlever les espaces, virgules, % et convertir
+            $cleanedValue = str_replace([' ', ',', '%'], ['', '.', ''], trim($tauxEchec));
+            if ($cleanedValue !== '' && is_numeric($cleanedValue)) {
+                $tauxEchecNumeric = floatval($cleanedValue);
+                Log::info("Valeur SMS échec nettoyée: {$tauxEchec} -> {$tauxEchecNumeric}");
             }
         }
 
-        // Vérifier que la valeur est valide avant de générer le graphique
+        // Vérifier que les valeurs sont valides avant de générer le graphique
         if ($tauxReussiteNumeric !== null && is_numeric($tauxReussiteNumeric) && $tauxReussiteNumeric >= 0) {
-            // Passer le seuil SMS correctement formaté (99% -> 99)
-            $this->addVoiceChart(
+            // Générer le graphique SMS avec réussite et échec
+            $this->addSmsChart(
                 $section,
                 $tauxReussiteNumeric,
-                'taux_reussite',
-                $this->xmlSafe('- Taux de SMS reçus avec succès dans un délai < 6 secondes'),
-                [
-                    'Taux de SMS réussis < 6s' => '99%'
-                ]
+                $tauxEchecNumeric ?? 0,
+                $this->xmlSafe('- Taux de SMS reçus avec succès et échecs dans un délai < 6 secondes'),
+                $seuilsSms  // Passer les seuils SMS de la zone
             );
         } else {
-            Log::warning("Impossible de générer le graphique SMS : valeur invalide ou manquante ({$tauxReussite})");
+            Log::warning("Impossible de générer le graphique SMS : valeur invalide ou manquante (réussite: {$tauxReussite})");
             $section->addText(
                 '(Graphique SMS non disponible: données manquantes)',
                 ['name' => 'Arial', 'color' => 'FF0000', 'italic' => true],
                 ['alignment' => Jc::CENTER]
-            );
+        );
         }
 
         // Pied de page

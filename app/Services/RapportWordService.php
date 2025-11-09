@@ -64,9 +64,19 @@ class RapportWordService
         $this->pageDescription->pageDescriptionMilieu($phpWord, $data, $imagePaths);
         $this->pageIndicateurs->pageIndicateursPerformance($phpWord, $data);
         $this->pageCouverture->pageResultatsCouverture($phpWord, $imagePaths, $extractedData['couverture']);
-        $this->pageVoixSms->pageResultatsServicesVoixSms($phpWord, $extractedData['voix'], $extractedData['sms'], $data);
-        $this->pageData->pageResultatsServiceData($phpWord, $extractedData['data3G'], $extractedData['ftp3G'], $extractedData['data4G'], $extractedData['ftp4G'], $imagePaths, $data);
-        // $this->pageKpis->pageRecapKpis($phpWord, $data, $extractedData['couverture'], $extractedData['voix'], $extractedData['sms']);
+         $this->pageVoixSms->pageResultatsServicesVoixSms($phpWord, $extractedData['voix'], $extractedData['sms'], $data);
+         $this->pageData->pageResultatsServiceData($phpWord, $extractedData['data3G'], $extractedData['ftp3G'], $extractedData['data4G'], $extractedData['ftp4G'], $imagePaths, $data);
+        // $this->pageKpis->pageRecapKpis(
+        //     $phpWord,
+        //     $data,
+        //     $extractedData['couverture'],
+        //     $extractedData['voix'],
+        //     $extractedData['sms'],
+        //     $extractedData['data3G'],
+        //     $extractedData['ftp3G'],
+        //     $extractedData['data4G'],
+        //     $extractedData['ftp4G']
+        // );
         // $this->pageRecommandations->pageRecommandations($phpWord, $extractedData['recommandations']);
         // $this->pageConclusion->pageConclusion($phpWord, $extractedData['conclusion']);
     }

@@ -12,10 +12,7 @@
                     <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
                 </div>
                 <div class="flex items-center justify-between">
-                    <div>
-                        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Arrondissements</h1>
-                        <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
-                    </div>
+                    
                     <a href="{{ asset('storage/Arrondissement_Template.xlsx') }}" download
                         class="flex items-center gap-2 px-5 py-2.5 border-2 border-dashed border-orange-500 text-orange-600 font-medium hover:bg-orange-50 hover:shadow-md hover:scale-105 transition-all duration-200">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -172,6 +169,8 @@
                                 <input type="file" name="niveau_champ_2g" accept="image/png, image/jpeg, image/jpg"
                                     class="hidden file-input" />
                             </label>
+                            <textarea name="note_niveau_champ_2g" placeholder="Note (optionnel)" rows="3"
+                                class="mt-3 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-y"></textarea>
                         </div>
 
 
@@ -206,6 +205,8 @@
                                 <input type="file" name="niveau_champ_3g" accept="image/png, image/jpeg, image/jpg"
                                     class="hidden file-input" />
                             </label>
+                            <textarea name="note_niveau_champ_3g" placeholder="Note (optionnel)" rows="3"
+                                class="mt-3 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-y"></textarea>
                         </div>
 
                         <!-- 4G -->
@@ -239,6 +240,8 @@
                                 <input type="file" name="niveau_champ_4g" accept="image/png, image/jpeg, image/jpg"
                                     class="hidden file-input" />
                             </label>
+                            <textarea name="note_niveau_champ_4g" placeholder="Note (optionnel)" rows="3"
+                                class="mt-3 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-y"></textarea>
                         </div>
 
                         <!-- 4G 800MHz -->
@@ -273,6 +276,8 @@
                                 <input type="file" name="niveau_champ_4g_800" accept="image/png, image/jpeg, image/jpg"
                                     class="hidden file-input" />
                             </label>
+                            <textarea name="note_niveau_champ_4g_800" placeholder="Note (optionnel)" rows="3"
+                                class="mt-3 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-y"></textarea>
                         </div>
                     </div>
                 </div>

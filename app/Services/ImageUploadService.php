@@ -29,6 +29,20 @@ class ImageUploadService
             }
         }
 
+        // Récupérer les notes pour les niveaux de champ
+        $noteFields = [
+            'note_niveau_champ_2g',
+            'note_niveau_champ_3g',
+            'note_niveau_champ_4g',
+            'note_niveau_champ_4g_800',
+        ];
+
+        foreach ($noteFields as $noteField) {
+            if ($request->has($noteField) && !empty($request->input($noteField))) {
+                $imagePaths[$noteField] = $request->input($noteField);
+            }
+        }
+
         return $imagePaths;
     }
 
