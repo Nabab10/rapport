@@ -65,7 +65,7 @@ class ExcelDataService
 
         // ===============================
         //  Validation des champs obligatoires
-// ===============================
+        // ===============================
         $requiredFields = [
             'CLIENT',
             'ARRONDISSEMENT',
@@ -532,46 +532,43 @@ class ExcelDataService
     private function extractRecommandations(): array
     {
         $recommandationsData = [];
-        $startRow = 194;
+        $startRow = 113;
         $highestRow = $this->sheet->getHighestRow();
 
+        // Lecture des en-têtes
         $headerA = trim((string) $this->sheet->getCell("A$startRow")->getValue());
         $headerB = trim((string) $this->sheet->getCell("B$startRow")->getValue());
         $headerC = trim((string) $this->sheet->getCell("C$startRow")->getValue());
-        $headerD = trim((string) $this->sheet->getCell("D$startRow")->getValue());
 
+        // Vérifie que les en-têtes correspondent
         if (
             strcasecmp($headerA, 'Services') === 0 &&
             strcasecmp($headerB, 'Nombre de KPIs ARCEP') === 0 &&
-            strcasecmp($headerC, 'Nombre de KPIs conformes') === 0 &&
-            strcasecmp($headerD, 'Recommandations') === 0
+            strcasecmp($headerC, 'Recommandations') === 0
         ) {
+            // Lecture des lignes suivantes (à partir de 114)
             for ($r = $startRow + 1; $r <= $highestRow; $r++) {
                 $service = trim((string) $this->sheet->getCell("A$r")->getValue());
                 $nbKpisArcep = trim((string) $this->sheet->getCell("B$r")->getValue());
+                $recommandation = trim((string) $this->sheet->getCell("C$r")->getValue());
 
-                $cellConformes = $this->sheet->getCell("C$r");
-                if ($cellConformes->isFormula()) {
-                    $nbKpisConformes = $cellConformes->getOldCalculatedValue();
-                } else {
-                    $nbKpisConformes = trim((string) $cellConformes->getValue());
-                }
-
-                $recommandations = trim((string) $this->sheet->getCell("D$r")->getValue());
-
-                if ($service === '')
+                // Si la cellule "Service" est vide, on arrête
+                if ($service === '') {
                     break;
+                }
 
                 $recommandationsData[] = [
                     'service' => $service,
                     'kpis_arcep' => $nbKpisArcep,
-                    'kpis_conformes' => $nbKpisConformes,
-                    'recommandations' => $recommandations,
+                    'recommandation' => $recommandation,
                 ];
             }
         }
+
         return $recommandationsData;
     }
+
+
 
     /**
      * Extrait la conclusion
@@ -579,9 +576,10 @@ class ExcelDataService
     private function extractConclusion(): array
     {
         $conclusionText = '';
-        if ($this->sheet->getCell('B212')) {
-            $conclusionText = trim((string) $this->sheet->getCell('B212')->getCalculatedValue());
+        if ($this->sheet->getCell('A125')) {
+            $conclusionText = trim((string) $this->sheet->getCell('A125')->getCalculatedValue());
         }
+
         return [
             'texte' => $conclusionText
         ];
