@@ -13,7 +13,7 @@
                 </div>
                 <div class="flex items-center justify-between">
                     
-                    <a href="{{ asset('storage/Arrondissement_Template.xlsx') }}" download
+                    <a href="{{ asset('storage/Arrondissement_template.xlsx') }}" download
                         class="flex items-center gap-2 px-5 py-2.5 border-2 border-dashed border-orange-500 text-orange-600 font-medium hover:bg-orange-50 hover:shadow-md hover:scale-105 transition-all duration-200">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                             class="w-5 h-5">
