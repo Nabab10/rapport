@@ -804,7 +804,7 @@ class PageVoixSmsService
         }
     }
 
-    public function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $data)
+    public function pageResultatsServicesVoixSms($phpWord, $voixData, $smsData, $data, $imagePaths = [])
     {
 
         $section = $phpWord->addSection([
@@ -976,6 +976,19 @@ class PageVoixSmsService
         $this->addVoiceChart($section, $tauxCoupure, 'taux_coupure', '- Taux de coupure des appels', $seuils);
         $this->addVoiceChart($section, $mosTaux, 'mos', '- Note moyenne de MOS', $seuils);
 
+       
+        if (!empty($imagePaths['note_tableau_voix']) && trim($imagePaths['note_tableau_voix']) !== '') {
+            $section->addTextBreak(2);
+            $noteText = trim($imagePaths['note_tableau_voix']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
+        }
+
         $section->addTextBreak(3);
 
 
@@ -1104,7 +1117,21 @@ class PageVoixSmsService
 
         $section->addTextBreak(2);
 
-        // Préparer les valeurs numériques pour le graphique SMS (réussite et échec)
+        // Afficher la note pour le tableau SMS si elle existe
+        if (!empty($imagePaths['note_tableau_sms']) && trim($imagePaths['note_tableau_sms']) !== '') {
+            $section->addTextBreak(1);
+            $noteText = trim($imagePaths['note_tableau_sms']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT]);
+            }
+            $section->addTextBreak(1);
+        }
+
+      
         $tauxReussiteNumeric = null;
         $tauxEchecNumeric = null;
         

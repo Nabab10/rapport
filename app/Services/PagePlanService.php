@@ -42,7 +42,7 @@ class PagePlanService
             ['alignment' => Jc::CENTER]
         );
 
-        $section->addTextBreak(7);
+        $section->addTextBreak(4);
         $plan = [
             "I.\tContexte",
             "II.\tPrésentation de la campagne de mesures",

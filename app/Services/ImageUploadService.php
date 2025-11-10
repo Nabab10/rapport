@@ -43,6 +43,22 @@ class ImageUploadService
             }
         }
 
+        // Récupérer les notes pour les tableaux de résultats
+        $tableNotesFields = [
+            'note_tableau_voix',
+            'note_tableau_sms',
+            'note_tableau_http_web_3g',
+            'note_tableau_ftp_3g',
+            'note_tableau_http_web_4g',
+            'note_tableau_ftp_4g',
+        ];
+
+        foreach ($tableNotesFields as $noteField) {
+            if ($request->has($noteField) && !empty(trim($request->input($noteField, '')))) {
+                $imagePaths[$noteField] = $request->input($noteField);
+            }
+        }
+
         return $imagePaths;
     }
 

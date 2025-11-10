@@ -824,6 +824,19 @@ class PageDataService
             }
         }
 
+        // Afficher la note pour le tableau HTTP WEB 3G si elle existe
+        if (!empty($imagePaths['note_tableau_http_web_3g']) && trim($imagePaths['note_tableau_http_web_3g']) !== '') {
+            $section->addTextBreak(2);
+            $noteText = trim($imagePaths['note_tableau_http_web_3g']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]);
+            }
+        }
+
         $section->addTextBreak(2);
 
         // Graphique pour le taux de connexion réussie
@@ -1002,6 +1015,20 @@ class PageDataService
                 continue;
             }
         }
+
+        // Afficher la note pour le tableau FTP 3G si elle existe
+        if (!empty($imagePaths['note_tableau_ftp_3g']) && trim($imagePaths['note_tableau_ftp_3g']) !== '') {
+            $section->addTextBreak(2);
+            $noteText = trim($imagePaths['note_tableau_ftp_3g']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]);
+            }
+        }
+
         $section->addTextBreak(2);
 
 
@@ -1217,6 +1244,20 @@ class PageDataService
                 "Taux de connexions réussies" => "≥ " . (100 - (float) preg_replace('/[^0-9.,]/', '', str_replace(',', '.', $seuil4g["Taux d'échec de connexion"] ?? "3%"))) . "%"
             ]
         );
+
+        // Afficher la note pour le tableau HTTP WEB 4G si elle existe
+        if (!empty($imagePaths['note_tableau_http_web_4g']) && trim($imagePaths['note_tableau_http_web_4g']) !== '') {
+            $section->addTextBreak(2);
+            $noteText = trim($imagePaths['note_tableau_http_web_4g']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]);
+            }
+        }
+
         $section->addTextBreak(2);
 
         // Sous-sous-titre (Niveau 4) - Indentation 1080 twips
@@ -1343,6 +1384,19 @@ class PageDataService
                 ['size' => 10, 'color' => $color], 
                 ['alignment' => Jc::CENTER]
             );
+        }
+
+        // Afficher la note pour le tableau FTP 4G si elle existe
+        if (!empty($imagePaths['note_tableau_ftp_4g']) && trim($imagePaths['note_tableau_ftp_4g']) !== '') {
+            $section->addTextBreak(2);
+            $noteText = trim($imagePaths['note_tableau_ftp_4g']);
+            $noteLines = explode("\n", $noteText);
+            foreach ($noteLines as $index => $line) {
+                if ($index > 0) {
+                    $section->addTextBreak(1);
+                }
+                $section->addText(trim($line), ['name' => 'Arial', 'size' => 10, 'italic' => true], ['alignment' => Jc::LEFT, 'indentation' => ['left' => 1440]]);
+            }
         }
 
         $section->addTextBreak(2);

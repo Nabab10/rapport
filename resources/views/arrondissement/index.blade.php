@@ -8,7 +8,6 @@
         <div class="mb-8">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Arrondissements</h1>
                     <p class="text-gray-500">Téléchargez vos fichiers de cartographie et générez votre rapport</p>
                 </div>
                 <div class="flex items-center justify-between">
@@ -36,13 +35,7 @@
                 <!-- Section 1: Cartographie -->
                 <div>
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                            </svg>
-                        </div>
+                        
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Cartographie de la zone</h2>
                             <p class="text-sm text-gray-500">Téléchargez les images de cartographie</p>
@@ -124,13 +117,7 @@
                 <!-- Section 2: Niveaux de champ -->
                 <div>
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-600" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-                            </svg>
-                        </div>
+                      
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Niveaux de champ</h2>
                             <p class="text-sm text-gray-500">Téléchargez les images des niveaux de signal</p>
@@ -287,16 +274,69 @@
 
 
 
+
+                <!-- Divider -->
+                <div class="border-t border-gray-200"></div>
+
+                <!-- Section: Notes pour les tableaux -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                       
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">Notes pour les tableaux de résultats</h2>
+                            <p class="text-sm text-gray-500">Ajoutez des notes optionnelles pour chaque tableau de résultats</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Note pour Tableau Voix -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats du service Voix</label>
+                            <textarea name="note_tableau_voix" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+
+                        <!-- Note pour Tableau SMS -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats du service SMS</label>
+                            <textarea name="note_tableau_sms" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+
+                        <!-- Note pour Tableau HTTP WEB 3G -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats de HTTP WEB 3G</label>
+                            <textarea name="note_tableau_http_web_3g" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+
+                        <!-- Note pour Tableau FTP 3G -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats de FTP 3G</label>
+                            <textarea name="note_tableau_ftp_3g" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+
+                        <!-- Note pour Tableau HTTP WEB 4G -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats de HTTP WEB 4G</label>
+                            <textarea name="note_tableau_http_web_4g" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+
+                        <!-- Note pour Tableau FTP 4G -->
+                        <div>
+                            <label class="block mb-2 text-sm font-semibold text-gray-700">Note pour le tableau des résultats de FTP 4G</label>
+                            <textarea name="note_tableau_ftp_4g" placeholder="Note (optionnel)" rows="3"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm resize-y"></textarea>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Section 8: Fichier Excel -->
                 <div>
                     <div class="flex items-center gap-3 mb-6">
-                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-600" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                        </div>
+                        
                         <div>
                             <h2 class="text-xl font-bold text-gray-800">Fichier de données</h2>
                             <p class="text-sm text-gray-500">Téléchargez votre fichier Excel</p>
@@ -308,7 +348,6 @@
                             class="block w-[720px] text-sm text-gray-700 file:mr-4 file:py-5 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 file:cursor-pointer cursor-pointer border-2 border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 transition-all duration-200">
                     </div>
                 </div>
-
                 <!-- Submit Button -->
                 <div class="pt-4">
                     <button type="submit" id="submitBtn"

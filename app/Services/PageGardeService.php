@@ -85,7 +85,7 @@ class PageGardeService
             ['bold' => true, 'size' => 22, 'name' => 'Calibri', 'color' => '0000FF'],
             ['alignment' => Jc::CENTER]
         );
-        $section->addTextBreak(15);
+        $section->addTextBreak(10);
 
         $dateObj = \DateTime::createFromFormat('d/m/Y', $dateDebut);
         setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra');
