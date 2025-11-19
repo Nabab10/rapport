@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('arrondissements', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('nom');
+            $table->string('commune');
+            $table->string('departement');
             $table->timestamps();
         });
     }

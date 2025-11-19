@@ -9,7 +9,7 @@ class ArrondissementController extends Controller
 {
     public function index()
     {
-        $arrondissements = Arrondissement::all();
-         return view('arrondissement.index', compact('arrondissements'));
+        $arrondissements = Arrondissement::paginate(10);
+        return view('arrondissement.index', compact('arrondissements'));
     }
 }
