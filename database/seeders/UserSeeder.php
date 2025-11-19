@@ -16,9 +16,9 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         DB::table('users')->insert([
-            'nom' => 'Frejus AGUESSY',
-            'email' => 'nortonfrejus77@gmail.com',
-            'password' => Hash::make(value: 'password123'),
+            'nom' => 'Delcom Group',
+            'email' => 'infos@delcomgroup-tech.com',
+            'password' => Hash::make(value: 'password123@'),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

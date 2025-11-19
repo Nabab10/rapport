@@ -8,14 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Arrondissement extends Model
 {
-   use HasFactory, HasFactory, HasUuids;
- protected $fillable = [
-         'id',
+    use HasFactory, HasUuids;
+
+    protected $fillable = [
+        'id',
         'nom'
     ];
-   public function rapports()
-{
-    return $this->hasMany(Rapport::class);
-}
 
+  
 }
