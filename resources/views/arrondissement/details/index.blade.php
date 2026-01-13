@@ -9,11 +9,8 @@
             data-kt-swapper-parent="{default: '#kt_content_container', 'lg': '#kt_toolbar_container'}"
             class="page-title d-flex align-items-center flex-wrap me-3 mb-5 mb-lg-0">
             <!--begin::Title-->
-            <h1 class="d-flex align-items-center text-dark fw-bolder my-1 fs-3">Tableau de bord - Arronddissement
-                <!--begin::Separator-->
+            <h1 class="d-flex align-items-center text-dark fw-bolder my-1 fs-3">Générer un rapport
                 <span class="h-20px border-gray-200 border-start ms-3 mx-2"></span>
-                <!--end::Separator-->
-
             </h1>
             <!--end::Title-->
         </div>

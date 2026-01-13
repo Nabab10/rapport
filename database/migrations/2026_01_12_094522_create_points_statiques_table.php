@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('nom');
             $table->string('latitude');
             $table->string('longitude');
-            $table->string('session_id')->nullable(); // Pour lier temporairement à une session
-            $table->uuid('rapport_id')->nullable(); // Pour lier au rapport final
+            $table->string('session_id')->nullable(); 
+            $table->uuid('rapport_id')->nullable();
             $table->foreign('rapport_id')->references('id')->on('rapports')->onDelete('cascade');
             $table->timestamps();
         });

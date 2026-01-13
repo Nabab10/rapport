@@ -21,7 +21,6 @@
 <div class="card">
     <div class="card-body py-4">
 
-        <!-- 🔍 Search + Actions -->
         <div class="d-flex flex-stack mb-5 px-5">
             <!-- Search -->
             <div class="d-flex align-items-center position-relative my-1">
@@ -43,13 +42,13 @@
                     <i class="bi bi-box-arrow-up"></i> Export
                 </button>
 
-                <a href="#" class="btn btn-primary">
+                <a href="{{ route('arrondissement.create-rapport', $arrondissement->id) }}" class="btn btn-primary">
                     Générer un rapport
                 </a>
             </div>
         </div>
 
-        <!-- 📋 Table -->
+     
         <div class="table-responsive px-5">
             <table class="table align-middle table-row-dashed fs-6 gy-5">
                 <thead>

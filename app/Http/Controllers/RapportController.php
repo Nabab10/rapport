@@ -7,12 +7,8 @@ use Illuminate\Http\Request;
 
 class RapportController extends Controller
 {
-   public function index()
-{
-    // Récupérer tous les rapports
-    $rapports = Rapport::all(); 
-
-    // Passer les rapports à la vue
-    return view('pages.rapport', compact('rapports'));
-}
+    public function index()
+    {
+        return view('arrondissement.details.index');
+    }
 }

@@ -19,7 +19,7 @@ data-bs-parent="#kt_accordion_sections">
         <!--begin::Arrondissement-->
         <div class="col-md-6">
             <div class="fv-row mb-5">
-                <label class="form-label fw-bold required">Arrondissement fyfy</label>
+                <label class="form-label fw-bold required">Arrondissement </label>
                 <input type="text" name="arrondissement"
                     class="form-control form-control-solid" placeholder="Ex: CALAVI"
                     required />

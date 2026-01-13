@@ -2,7 +2,7 @@
 <html lang="fr">
 
 <head>
-    <title>Rapport+ - Plateforme de Gestion de Rapports</title>
+    <title>Rapport - Plateforme de Gestion de Rapports</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -13,7 +13,7 @@
     <!-- Open Graph -->
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Rapport+ - Plateforme de Gestion de Rapports" />
+    <meta property="og:title" content="Rapport - Plateforme de Gestion de Rapports" />
     <meta property="og:site_name" content="Rapport" />
 
     <!-- Favicon -->

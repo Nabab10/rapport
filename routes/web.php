@@ -16,24 +16,25 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashbord');
     Route::get('/raport', [RapportController::class, 'index'])->name('rapport.index');
 
-    // Route::get('/arrondissement', [ConversionController::class, 'index'])->name('arrondissement.index');
+   
     Route::get('/arrondissement', [ArrondissementController::class, 'index'])->name('arrondissement.index');
-    Route::post('/conversion/upload', [ConversionController::class, 'upload'])->name('arrondissement.upload');
+     Route::get('/arrondissement/{id}/create-rapport', [RapportController::class, 'index'])->name('arrondissement.create-rapport');
+     Route::post('/conversion/upload', [ConversionController::class, 'upload'])->name('arrondissement.upload');
     Route::post('/arrondissement/save-section', [ConversionController::class, 'saveSection'])->name('arrondissement.save-section');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/arrondissements', [ArrondissementController::class, 'index'])->name('arrondissements.index');
-Route::post('/arrondissements', [ArrondissementController::class, 'store'])->name('arrondissements.store');
+    Route::post('/arrondissements', [ArrondissementController::class, 'store'])->name('arrondissements.store');
 
-// AJAX
-Route::get('/departements/{departement}/communes', [ArrondissementController::class, 'getCommunes']);
-Route::get('/communes/arrondissements', [ArrondissementController::class, 'getArrondissements']);
-Route::get('/arrondissements/search', [ArrondissementController::class, 'search'])->name('arrondissements.search');
-Route::get('/arrondissements/datapart', [ArrondissementController::class, 'getDatapart'])->name('arrondissements.datapart');
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-Route::get('arrondissement/details/{id}', [ArrondissementController::class, 'details'])
-     ->name('arrondissement.details');
+    // AJAX
+    Route::get('/departements/{departement}/communes', [ArrondissementController::class, 'getCommunes']);
+    Route::get('/communes/arrondissements', [ArrondissementController::class, 'getArrondissements']);
+    Route::get('/arrondissements/search', [ArrondissementController::class, 'search'])->name('arrondissements.search');
+    Route::get('/arrondissements/datapart', [ArrondissementController::class, 'getDatapart'])->name('arrondissements.datapart');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('arrondissement/details/{id}', [ArrondissementController::class, 'details'])
+        ->name('arrondissement.details');
 
 
 });

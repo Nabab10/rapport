@@ -27,8 +27,6 @@ class ArrondissementController extends Controller
         return view('arrondissement.index', compact('arrondissements', 'departements', 'totalRapports'));
     }
 
-
-
     public function store(Request $request)
     {
         $request->validate([
@@ -50,7 +48,7 @@ class ArrondissementController extends Controller
 
         $commune = Commune::firstOrCreateByName($request->commune, $request->departement_id);
 
-     
+
         if (Arrondissement::existsByName($request->arrondissement, $commune->id)) {
             $message = 'Cet arrondissement existe déjà pour cette commune.';
             if ($request->expectsJson()) {
@@ -69,17 +67,17 @@ class ArrondissementController extends Controller
             'nom' => $request->arrondissement,
             'commune_id' => $commune->id,
         ]);
-     
+
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' =>'Arrondissement ajouté avec succès !',
+                'message' => 'Arrondissement ajouté avec succès !',
                 'data' => $arrondissement
             ], 201);
         }
         return redirect()->back();
     }
-   
+
     public function getArrondissements(Request $request)
     {
         $communeName = $request->query('commune');
@@ -119,44 +117,42 @@ class ArrondissementController extends Controller
     public function getDatapart(Request $request)
     {
         $search = $request->input('search');
-        
+
         $query = Arrondissement::with('commune.departement')
             ->withCount('rapports');
 
         if ($search) {
             $searchLower = strtolower($search);
-            $query->where(function($q) use ($searchLower) {
+            $query->where(function ($q) use ($searchLower) {
                 $q->whereRaw('LOWER(nom) LIKE ?', ["%{$searchLower}%"])
-                  ->orWhereHas('commune', function ($q) use ($searchLower) {
-                      $q->whereRaw('LOWER(nom) LIKE ?', ["%{$searchLower}%"]);
-                  })
-                  ->orWhereHas('commune.departement', function ($q) use ($searchLower) {
-                      $q->whereRaw('LOWER(nom) LIKE ?', ["%{$searchLower}%"]);
-                  });
+                    ->orWhereHas('commune', function ($q) use ($searchLower) {
+                        $q->whereRaw('LOWER(nom) LIKE ?', ["%{$searchLower}%"]);
+                    })
+                    ->orWhereHas('commune.departement', function ($q) use ($searchLower) {
+                        $q->whereRaw('LOWER(nom) LIKE ?', ["%{$searchLower}%"]);
+                    });
             });
         }
 
         $arrondissements = $query->orderBy('nom')->paginate(12);
 
         $html = view('arrondissement.datapart.index', compact('arrondissements'))->render();
-        
-     
+
+
         if ($arrondissements->hasPages()) {
-            $pagination = '<div class="d-flex justify-content-end mt-5">' . 
-                         $arrondissements->links('pagination.custom')->render() . 
-                         '</div>';
+            $pagination = '<div class="d-flex justify-content-end mt-5">' .
+                $arrondissements->links('pagination.custom')->render() .
+                '</div>';
             $html .= $pagination;
         }
-        
+
         return $html;
     }
 
     public function details($id)
-{
-    // Récupérer l'arrondissement avec ses rapports
-    $arrondissement = Arrondissement::with('rapports')->findOrFail($id);
-
-    return view('arrondissement.datapart.details', compact('arrondissement'));
-}
+    {
+        $arrondissement = Arrondissement::with('rapports')->findOrFail($id);
+        return view('arrondissement.datapart.details', compact('arrondissement'));
+    }
 
 }

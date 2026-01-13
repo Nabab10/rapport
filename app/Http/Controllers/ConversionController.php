@@ -207,7 +207,7 @@ class ConversionController extends Controller
                         // Sauvegarder aussi dans la session pour compatibilité
                         $sectionData = ['points_statique' => $pointsData];
                         
-                    } catch (\Exception $e) {
+                    } catch (Exception $e) {
                         DB::rollBack();
                         Log::error('Erreur lors de l\'enregistrement des points statiques en base', [
                             'message' => $e->getMessage(),
