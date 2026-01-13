@@ -25,6 +25,7 @@ return new class extends Migration {
             $table->uuid('arrondissement_id');
             $table->foreign('arrondissement_id')->references('id')->on('arrondissements')->onDelete('cascade');
 
+
             $table->timestamps();
         });
     }

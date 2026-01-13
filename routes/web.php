@@ -4,7 +4,7 @@ use App\Http\Controllers\ArrondissementController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RapportController;
-use App\Http\Controllers\DashbordController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ConversionController;
 
 Route::middleware('guest')->group(function () {
@@ -13,7 +13,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/', [DashbordController::class, 'index'])->name('dashbord');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashbord');
     Route::get('/raport', [RapportController::class, 'index'])->name('rapport.index');
 
     // Route::get('/arrondissement', [ConversionController::class, 'index'])->name('arrondissement.index');
@@ -22,4 +22,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/arrondissement/save-section', [ConversionController::class, 'saveSection'])->name('arrondissement.save-section');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/arrondissements', [ArrondissementController::class, 'index'])->name('arrondissements.index');
+Route::post('/arrondissements', [ArrondissementController::class, 'store'])->name('arrondissements.store');
+
+// AJAX
+Route::get('/departements/{departement}/communes', [ArrondissementController::class, 'getCommunes']);
+Route::get('/communes/arrondissements', [ArrondissementController::class, 'getArrondissements']);
+Route::get('/arrondissements/search', [ArrondissementController::class, 'search'])->name('arrondissements.search');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
