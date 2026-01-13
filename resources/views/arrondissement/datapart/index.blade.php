@@ -11,10 +11,20 @@
                             </div>
 
                             <div class="card-toolbar">
-                                <button type="button" class="btn btn-sm btn-icon btn-light">
+                                <button type="button" class="btn btn-sm btn-icon btn-light" data-bs-toggle="dropdown" aria-expanded="false">
                                     <i class="bi bi-three-dots fs-4"></i>
                                 </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionMenu">
+                                    <li>
+                                                                            <a href="{{ route('arrondissement.details', $arrondissement->id) }}" class="dropdown-item">
+                                        <i class="bi bi-pencil me-2"></i> Details
+                                    </a>
+
+
+                                    </li>
+                                </ul>
                             </div>
+
                         </div>
 
                         <!-- Body -->

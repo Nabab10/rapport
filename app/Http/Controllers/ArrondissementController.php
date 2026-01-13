@@ -150,4 +150,13 @@ class ArrondissementController extends Controller
         
         return $html;
     }
+
+    public function details($id)
+{
+    // Récupérer l'arrondissement avec ses rapports
+    $arrondissement = Arrondissement::with('rapports')->findOrFail($id);
+
+    return view('arrondissement.datapart.details', compact('arrondissement'));
+}
+
 }
