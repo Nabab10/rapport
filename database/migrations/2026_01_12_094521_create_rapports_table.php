@@ -12,7 +12,6 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('rapports', function (Blueprint $table) {
-            // UUID comme clé primaire
             $table->uuid('id')->primary();
             $table->string('original_name');
             $table->string('file_word');

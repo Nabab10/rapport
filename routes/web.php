@@ -30,5 +30,6 @@ Route::post('/arrondissements', [ArrondissementController::class, 'store'])->nam
 Route::get('/departements/{departement}/communes', [ArrondissementController::class, 'getCommunes']);
 Route::get('/communes/arrondissements', [ArrondissementController::class, 'getArrondissements']);
 Route::get('/arrondissements/search', [ArrondissementController::class, 'search'])->name('arrondissements.search');
+Route::get('/arrondissements/datapart', [ArrondissementController::class, 'getDatapart'])->name('arrondissements.datapart');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });

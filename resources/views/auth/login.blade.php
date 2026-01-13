@@ -110,13 +110,12 @@
     <script src="assets/js/scripts.bundle.js"></script>
     <script src="assets/js/custom/authentication/sign-in/general.js"></script>
 
-    <!-- Toastify -->
+  
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script>
         $(function () {
-            // Toggle mot de passe
             $("#togglePassword").on("click", function () {
                 const input = $("#password");
                 const type = input.attr("type") === "password" ? "text" : "password";

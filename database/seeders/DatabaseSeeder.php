@@ -8,19 +8,15 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
+
     public function run(): void
     {
         $this->call([
             UserSeeder::class,
             DepartementSeeder::class,
             CommuneSeeder::class,
-            ArrondissementSeeder::class,
+             ArrondissementSeeder::class,
             RapportSeeder::class,
-            
-            
         ]);
     }
 }

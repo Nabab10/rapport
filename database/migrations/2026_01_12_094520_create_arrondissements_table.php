@@ -8,11 +8,11 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('arrondissements', function (Blueprint $table) {
-            $table->uuid('id')->primary();           // UUID pour l'id de l'arrondissement
+            $table->uuid('id')->primary(); 
             $table->string('nom');
             
-            $table->uuid('commune_id');             // UUID pour la clé étrangère
-            $table->foreign('commune_id')           // définition de la clé étrangère
+            $table->uuid('commune_id');          
+            $table->foreign('commune_id')          
                   ->references('id')
                   ->on('communes')
                   ->onDelete('cascade');
