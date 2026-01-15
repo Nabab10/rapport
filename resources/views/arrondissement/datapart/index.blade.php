@@ -16,9 +16,11 @@
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionMenu">
                                     <li>
-                                                                            <a href="{{ route('arrondissement.details', $arrondissement->id) }}" class="dropdown-item">
-                                        <i class="bi bi-pencil me-2"></i> Details
-                                    </a>
+                                        <a href="{{ route('arrondissement.details', $arrondissement->id) }}" class="dropdown-item">
+                                            <i class="bi bi-eye me-2"></i> Details
+                                        </a>
+                                    </li>
+
 
 
                                     </li>

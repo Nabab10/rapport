@@ -126,6 +126,11 @@
                         <!--end::Svg Icon-->
                         <div class="text-white fw-bolder fs-2 mb-2 mt-5">Rapport</div>
                         <div class="fw-bold text-white opacity-75">Consulter et télécharger les rapports générés</div>
+
+                         <!-- Nombre total de rapports -->
+                        <div class="fw-bolder text-white fs-3 mt-4" style="margin-left: 500px;">
+                            {{ $totalRapports }}
+                        </div>
                     </div>
                     <!--end::Body-->
                 </a>
