@@ -35,9 +35,8 @@
             <!--end::Card header-->
             <!--begin::Card body-->
             <div class="card-body pt-0">
-                <form action="{{ route('arrondissement.upload') }}" method="POST" enctype="multipart/form-data"
-                    id="kt_form">
-                    @csrf
+                <div 
+                    >
                     <!--begin::Accordion-->
                     <div class="accordion" id="kt_accordion_sections">
                         <!--begin::Section: Informations Générales-->
@@ -74,7 +73,6 @@
                             @include('arrondissement.general.general')
                         </div>
                         <!--end::Section: Informations Générales-->
-
                         <!--begin::Section: Points Statique-->
                         <div class="accordion-item">
                             <h2 class="accordion-header" id="kt_accordion_points_statique_header">
@@ -597,7 +595,7 @@
                         </button>
                     </div>
                     <!--end::Actions-->
-                </form>
+                </div>
             </div>
             <!--end::Card body-->
         </div>
@@ -607,8 +605,8 @@
 @endsection
 
 @push('scripts')
-    @include('arrondissement.common.js')
-    @include('arrondissement.general.js')
-    @include('arrondissement.point.js')
-    @include('arrondissement.catographie.js')
+  
+    {{-- @include('arrondissement.common.js') --}}
+    {{-- @include('arrondissement.point.js') --}}
+    {{-- @include('arrondissement.catographie.js') --}}
 @endpush

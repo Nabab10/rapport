@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ConversionController;
+use App\Http\Controllers\GeneralController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -21,6 +22,7 @@ Route::middleware(['auth'])->group(function () {
      Route::get('/arrondissement/{id}/create-rapport', [RapportController::class, 'index'])->name('arrondissement.create-rapport');
      Route::post('/conversion/upload', [ConversionController::class, 'upload'])->name('arrondissement.upload');
     Route::post('/arrondissement/save-section', [ConversionController::class, 'saveSection'])->name('arrondissement.save-section');
+    Route::post('/general/store', [GeneralController::class, 'store'])->name('general.store');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
