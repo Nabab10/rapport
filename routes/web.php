@@ -38,5 +38,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('arrondissement/details/{id}', [ArrondissementController::class, 'details'])
         ->name('arrondissement.details');
 
+    Route::get('/arrondissement/{id}/rapports/search', [ArrondissementController::class, 'searchRapports'])->name('arrondissement.rapports.search');
 
+    Route::post('/arrondissement/{id}/rapports/export', [ArrondissementController::class, 'exportRapports'])
+    ->name('arrondissement.rapports.export');
 });

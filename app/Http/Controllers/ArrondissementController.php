@@ -1,12 +1,16 @@
 <?php
 
 namespace App\Http\Controllers;
+use Illuminate\Support\Facades\View;
 
 use App\Models\Arrondissement;
 use App\Models\Commune;
 use App\Models\Rapport;
 use App\Models\Departement;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\RapportsExport;
+use PDF;
 
 class ArrondissementController extends Controller
 {
@@ -154,5 +158,56 @@ class ArrondissementController extends Controller
         $arrondissement = Arrondissement::with('rapports')->findOrFail($id);
         return view('arrondissement.datapart.details', compact('arrondissement'));
     }
+    
+    public function searchRapports(Request $request, $id)
+{
+    $query = strtolower($request->input('query'));
+    $date = $request->input('date'); // <-- la date du filtre
+
+    $arrondissement = Arrondissement::with(['rapports' => function($q) use ($query, $date) {
+        if ($query) {
+            $q->whereRaw('LOWER(original_name) LIKE ?', ["%{$query}%"])
+              ->orWhereRaw('LOWER(file_word) LIKE ?', ["%{$query}%"]);
+        }
+
+        if ($date) {
+            $q->whereDate('created_at', $date); // Filtre par date de création
+        }
+
+        $q->orderBy('created_at', 'desc'); // optionnel : ordre par date
+    }])->findOrFail($id);
+
+    $html = view('arrondissement.datapart.partials.rapports_table', compact('arrondissement'))->render();
+
+    return response()->json(['html' => $html]);
+}
+
+    public function exportRapports(Request $request, $id)
+{
+    $arrondissement = Arrondissement::findOrFail($id);
+    $querySearch = strtolower($request->input('search'));
+    $date = $request->input('date');
+    $format = $request->input('format');
+
+    $rapportsQuery = $arrondissement->rapports()->when($querySearch, function($q) use ($querySearch) {
+        $q->whereRaw('LOWER(original_name) LIKE ?', ["%{$querySearch}%"])
+          ->orWhereRaw('LOWER(file_word) LIKE ?', ["%{$querySearch}%"]);
+    })->when($date, function($q) use ($date) {
+        $q->whereDate('created_at', $date);
+    })->orderBy('created_at', 'desc')->get();
+
+    if ($format === 'excel') {
+        return Excel::download(new RapportsExport($rapportsQuery), 'rapports.xlsx');
+    } elseif ($format === 'pdf') {
+        $pdf = PDF::loadView('arrondissement.datapart.exports.rapports_pdf', compact('rapportsQuery', 'arrondissement'));
+        return $pdf->download('rapports.pdf');
+    }
+
+    return redirect()->back()->with('error', 'Format non supporté.');
+}
+
+
+
+
 
 }
